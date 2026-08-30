@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { EXCHANGE_WINDOW_DAYS } from '@/lib/settings';
 import type { CustomerOrderDetail, OrderShipment } from '@/lib/types';
 
 /** The journey a parcel takes, in order. Cancelled sits outside it. */
@@ -27,6 +28,7 @@ export default async function OrderDetailPage({
   }
 
   const cancelled = order.status === 'cancelled';
+  const exchange = exchangeWindow(order);
   const reached = STAGES.findIndex((stage) => stage.key === order.status);
 
   return (
@@ -55,6 +57,8 @@ export default async function OrderDetailPage({
       {order.shipments.length > 0 ? (
         <Tracking shipments={order.shipments} />
       ) : null}
+
+      {exchange ? <ExchangeWindow {...exchange} /> : null}
 
       {cancelled ? (
         <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
@@ -142,6 +146,77 @@ export default async function OrderDetailPage({
         </Section>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The clock starts when the order was marked delivered, so the date comes from
+ * the status history rather than from when the order was placed. Read here, in
+ * the request path, rather than inside the component.
+ */
+function exchangeWindow(
+  order: CustomerOrderDetail,
+): { closesAt: string; daysLeft: number } | null {
+  if (order.status !== 'delivered') {
+    return null;
+  }
+
+  const deliveredAt = order.statusHistory.find(
+    (entry) => entry.status === 'delivered',
+  )?.createdAt;
+
+  if (!deliveredAt) {
+    return null;
+  }
+
+  const closesAt = new Date(deliveredAt);
+  closesAt.setDate(closesAt.getDate() + EXCHANGE_WINDOW_DAYS);
+
+  return {
+    closesAt: closesAt.toISOString(),
+    daysLeft: Math.ceil(
+      (closesAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000),
+    ),
+  };
+}
+
+function ExchangeWindow({
+  closesAt,
+  daysLeft,
+}: {
+  closesAt: string;
+  daysLeft: number;
+}) {
+  const open = daysLeft > 0;
+
+  return (
+    <div className="mt-6 border border-border-subtle bg-canvas p-5">
+      <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
+        Exchange
+      </p>
+      <p className="mt-2 text-sm text-ink-soft">
+        {open ? (
+          <>
+            <strong>
+              {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+            </strong>{' '}
+            to request an exchange for a manufacturing defect — until{' '}
+            {formatDate(closesAt)}. An unboxing video is required.
+          </>
+        ) : (
+          <>
+            The {EXCHANGE_WINDOW_DAYS}-day exchange window closed on{' '}
+            {formatDate(closesAt)}.
+          </>
+        )}
+      </p>
+      <Link
+        href="/exchange-policy"
+        className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+      >
+        Read the policy →
+      </Link>
+    </div>
   );
 }
 

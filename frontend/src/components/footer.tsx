@@ -60,6 +60,9 @@ export function Footer({ settings }: { settings?: ShopSettings | null }) {
               <Link href="/about">About us</Link>
             </li>
             <li>
+              <Link href="/exchange-policy">Exchange policy</Link>
+            </li>
+            <li>
               <Link href="/contact">Contact us</Link>
             </li>
             <li>

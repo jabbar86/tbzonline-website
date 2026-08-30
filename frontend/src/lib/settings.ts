@@ -16,3 +16,9 @@ export function whatsappChatUrl(value?: string | null): string {
 export const getShopSettings = cache(async () => {
   return publicFetch<ShopSettings>('/store/settings').catch(() => null);
 });
+
+/**
+ * Days after delivery in which a manufacturing-defect exchange can be raised.
+ * Shared by the policy page and the order page so the two cannot disagree.
+ */
+export const EXCHANGE_WINDOW_DAYS = 7;
