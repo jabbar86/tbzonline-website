@@ -32,6 +32,15 @@ develop  →  Preview     https://tbz-website-git-develop-jabbar86s-projects.ver
 main     →  Production  https://tbz-website.vercel.app
 ```
 
+The other two projects this storefront depends on:
+
+| App | Production | Preview (`develop`) |
+|-----|-----------|---------------------|
+| API | https://tbz-admin-api.vercel.app | https://tbz-admin-api-git-develop-jabbar86s-projects.vercel.app |
+| Admin | https://tbz-admin.vercel.app | https://tbz-admin-git-develop-jabbar86s-projects.vercel.app |
+
+Both live in `jabbar86/tbzonline-admin`.
+
 The storefront is only a Next.js server, so there is nothing to configure
 beyond pointing it at the API:
 
