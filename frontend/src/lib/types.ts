@@ -134,6 +134,42 @@ export interface CustomerOrder {
   items: { productName: string; qty: number; lineTotal: string }[];
 }
 
+export interface OrderShipment {
+  id: string;
+  courierPartner: string | null;
+  trackingId: string | null;
+  trackingUrl: string | null;
+  dispatchedAt: string | null;
+}
+
+export interface CustomerOrderDetail extends CustomerOrder {
+  subtotal: string;
+  shippingFee: string;
+  taxAmount: string;
+  shippingAddress: {
+    fullName?: string;
+    phone?: string;
+    line1?: string;
+    line2?: string | null;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    country?: string;
+  } | null;
+  items: {
+    id: string;
+    productName: string;
+    sku: string | null;
+    size: string | null;
+    qty: number;
+    unitPrice: string;
+    lineTotal: string;
+  }[];
+  payments: { id: string; method: string | null; status: string; amount: string }[];
+  statusHistory: { status: string; note: string | null; createdAt: string }[];
+  shipments: OrderShipment[];
+}
+
 export interface WishlistRow {
   id: string;
   productId: string;

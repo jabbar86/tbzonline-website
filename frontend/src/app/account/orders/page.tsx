@@ -25,29 +25,37 @@ export default async function OrdersPage() {
       ) : (
         <ul className="mt-8 flex flex-col gap-4">
           {rows.map((order) => (
-            <li
-              key={order.id}
-              className="border border-border-subtle bg-canvas p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold">{order.orderNumber}</p>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {formatDate(order.placedAt)} · {formatCurrency(order.total)}
-                  </p>
+            <li key={order.id}>
+              <Link
+                href={`/account/orders/${order.id}`}
+                className="block border border-border-subtle bg-canvas p-5 transition-colors hover:border-ink focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{order.orderNumber}</p>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {formatDate(order.placedAt)} ·{' '}
+                      {formatCurrency(order.total)}
+                    </p>
+                  </div>
+                  <StatusPill status={order.status} />
                 </div>
-                <StatusPill status={order.status} />
-              </div>
-              <p className="mt-3 text-sm text-ink-soft">
-                {order.items
-                  .map((item) => `${item.productName} × ${item.qty}`)
-                  .join(', ')}
-              </p>
-              <p className="mt-2 text-xs tracking-wide text-ink-muted uppercase">
-                {order.paymentMethod === 'cod'
-                  ? 'Cash on delivery'
-                  : order.paymentMethod}
-              </p>
+                <p className="mt-3 text-sm text-ink-soft">
+                  {order.items
+                    .map((item) => `${item.productName} × ${item.qty}`)
+                    .join(', ')}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs tracking-wide text-ink-muted uppercase">
+                    {order.paymentMethod === 'cod'
+                      ? 'Cash on delivery'
+                      : order.paymentMethod}
+                  </p>
+                  <span className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
+                    View details →
+                  </span>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

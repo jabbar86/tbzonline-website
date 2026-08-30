@@ -1,0 +1,245 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ApiError, apiFetch } from '@/lib/api';
+import { formatCurrency, formatDate } from '@/lib/format';
+import type { CustomerOrderDetail, OrderShipment } from '@/lib/types';
+
+/** The journey a parcel takes, in order. Cancelled sits outside it. */
+const STAGES = [
+  { key: 'pending', label: 'Placed' },
+  { key: 'processing', label: 'Preparing' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'in_transit', label: 'In transit' },
+  { key: 'delivered', label: 'Delivered' },
+] as const;
+
+export default async function OrderDetailPage({
+  params,
+}: PageProps<'/account/orders/[id]'>) {
+  const { id } = await params;
+
+  let order: CustomerOrderDetail;
+  try {
+    order = await apiFetch<CustomerOrderDetail>(`/store/orders/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+
+  const cancelled = order.status === 'cancelled';
+  const reached = STAGES.findIndex((stage) => stage.key === order.status);
+
+  return (
+    <section className="border border-border-subtle bg-white p-5 sm:p-8">
+      <Link
+        href="/account/orders"
+        className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+      >
+        ← All orders
+      </Link>
+
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl">
+            {order.orderNumber}
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            Placed {formatDate(order.placedAt)} · {formatCurrency(order.total)}
+          </p>
+        </div>
+        <span className="border border-border-subtle bg-canvas px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] text-ink-soft uppercase">
+          {order.status.replaceAll('_', ' ')}
+        </span>
+      </div>
+
+      {order.shipments.length > 0 ? (
+        <Tracking shipments={order.shipments} />
+      ) : null}
+
+      {cancelled ? (
+        <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
+          This order was cancelled. Nothing was charged, and any reserved stock
+          has been returned.
+        </p>
+      ) : (
+        <Progress reached={reached} />
+      )}
+
+      <Section title="Items">
+        <ul className="flex flex-col gap-3">
+          {order.items.map((item) => (
+            <li key={item.id} className="flex justify-between gap-4 text-sm">
+              <span className="min-w-0">
+                <span className="break-words">{item.productName}</span>
+                <span className="mt-0.5 block text-xs text-ink-muted">
+                  {[item.size ? `Size ${item.size}` : null, item.sku]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {' · '}Qty {item.qty}
+                </span>
+              </span>
+              <span className="shrink-0">{formatCurrency(item.lineTotal)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-5 flex flex-col gap-1.5 border-t border-border-subtle pt-4 text-sm">
+          <Row label="Subtotal" value={formatCurrency(order.subtotal)} />
+          <Row
+            label="Shipping"
+            value={
+              Number(order.shippingFee) === 0
+                ? 'Free'
+                : formatCurrency(order.shippingFee)
+            }
+          />
+          <Row label="Total" value={formatCurrency(order.total)} strong />
+        </dl>
+      </Section>
+
+      {order.shippingAddress ? (
+        <Section title="Delivering to">
+          <address className="text-sm text-ink-soft not-italic">
+            {order.shippingAddress.fullName}
+            <br />
+            {order.shippingAddress.line1}
+            {order.shippingAddress.line2 ? (
+              <>
+                <br />
+                {order.shippingAddress.line2}
+              </>
+            ) : null}
+            <br />
+            {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
+            {order.shippingAddress.pincode}
+            <br />
+            {order.shippingAddress.phone}
+          </address>
+        </Section>
+      ) : null}
+
+      <Section title="Payment">
+        <p className="text-sm text-ink-soft">
+          {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'} ·{' '}
+          <span className="uppercase">{order.paymentStatus}</span>
+        </p>
+      </Section>
+
+      {order.statusHistory.length > 0 ? (
+        <Section title="History">
+          <ol className="flex flex-col gap-3">
+            {order.statusHistory.map((entry, index) => (
+              <li key={`${entry.status}-${index}`} className="text-sm">
+                <p className="font-semibold">
+                  {entry.status.replaceAll('_', ' ')}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  {formatDate(entry.createdAt)}
+                  {entry.note ? ` · ${entry.note}` : ''}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : null}
+    </section>
+  );
+}
+
+function Tracking({ shipments }: { shipments: OrderShipment[] }) {
+  return (
+    <div className="mt-6 flex flex-col gap-4 border border-accent-ink/30 bg-canvas p-5">
+      <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
+        Tracking
+      </p>
+      {shipments.map((shipment) => (
+        <div key={shipment.id} className="flex flex-col gap-1.5">
+          <p className="text-sm">
+            {shipment.courierPartner ?? 'Courier'}
+            {shipment.trackingId ? (
+              <>
+                {' · '}
+                <span className="font-semibold">{shipment.trackingId}</span>
+              </>
+            ) : null}
+          </p>
+          {shipment.dispatchedAt ? (
+            <p className="text-xs text-ink-muted">
+              Dispatched {formatDate(shipment.dispatchedAt)}
+            </p>
+          ) : null}
+          {shipment.trackingUrl ? (
+            <a
+              href={shipment.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex h-10 w-fit items-center bg-ink px-4 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Track parcel
+            </a>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Progress({ reached }: { reached: number }) {
+  return (
+    <ol className="mt-8 grid gap-2 sm:grid-cols-5">
+      {STAGES.map((stage, index) => {
+        const done = reached >= index && reached !== -1;
+        return (
+          <li key={stage.key} className="flex flex-col gap-2">
+            <span
+              aria-hidden="true"
+              className={`h-1 w-full ${done ? 'bg-ink' : 'bg-border-subtle'}`}
+            />
+            <span
+              className={`text-xs tracking-wide uppercase ${
+                done ? 'text-ink' : 'text-ink-muted'
+              }`}
+            >
+              {stage.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mt-8 border-t border-border-subtle pt-6">
+      <h2 className="mb-3 text-xs font-semibold tracking-[0.16em] text-ink-muted uppercase">
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+function Row({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div
+      className={`flex justify-between ${strong ? 'text-base font-semibold' : ''}`}
+    >
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
