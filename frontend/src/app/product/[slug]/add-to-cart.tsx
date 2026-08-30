@@ -9,19 +9,34 @@ const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
 type Variant = ProductDetail['variants'][number];
 
 export function AddToCart({ product }: { product: ProductDetail }) {
-  const variants = product.variants ?? [];
-  const offeredSizes = useMemo(() => uniqueSizes(variants), [variants]);
-  const sizeOptions = useMemo(() => displaySizes(offeredSizes), [offeredSizes]);
+  const variants = useMemo(() => product.variants ?? [], [product.variants]);
+
+  // Every size the product is made in, and the subset that can actually be
+  // bought. They were previously the same list, so a size with no stock was
+  // offered and only refused at checkout.
+  const allSizes = useMemo(() => uniqueSizes(variants), [variants]);
+  const inStockSizes = useMemo(
+    () => uniqueSizes(variants.filter((variant) => variant.stockQty > 0)),
+    [variants],
+  );
+  const sizeOptions = useMemo(() => displaySizes(allSizes), [allSizes]);
   const colour = variants.find((row) => row.color)?.color ?? null;
 
   const [size, setSize] = useState(() =>
-    offeredSizes.length === 1 ? offeredSizes[0] : '',
+    inStockSizes.length === 1 ? inStockSizes[0] : '',
   );
   const [added, setAdded] = useState(false);
 
   const variant = pickVariant(variants, size);
-  const needsSize = offeredSizes.length > 0;
-  const canAdd = !needsSize || Boolean(variant);
+  const needsSize = allSizes.length > 0;
+  const soldOut = needsSize && inStockSizes.length === 0;
+  // A variant must exist AND have stock: picking the first match regardless
+  // is what let an empty size reach the bag.
+  const canAdd = soldOut
+    ? false
+    : !needsSize
+      ? true
+      : Boolean(variant && variant.stockQty > 0);
 
   return (
     <form
@@ -61,7 +76,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
             {sizeOptions.map((option) => {
-              const available = offeredSizes.some((item) => same(item, option));
+              const available = inStockSizes.some((item) => same(item, option));
               const selected = same(size, option);
 
               return (
@@ -95,7 +110,11 @@ export function AddToCart({ product }: { product: ProductDetail }) {
               );
             })}
           </div>
-          {offeredSizes.length > 1 && !size ? (
+          {soldOut ? (
+            <p className="mt-2 text-xs text-ink-muted">
+              Every size is out of stock at the moment.
+            </p>
+          ) : inStockSizes.length > 1 && !size ? (
             <p className="mt-2 text-xs text-ink-muted">Select a size</p>
           ) : null}
         </fieldset>
@@ -106,7 +125,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
         disabled={!canAdd}
         className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {added ? 'Added to bag' : 'Add to bag'}
+        {soldOut ? 'Out of stock' : added ? 'Added to bag' : 'Add to bag'}
       </button>
     </form>
   );
@@ -137,7 +156,9 @@ function pickVariant(variants: Variant[], size: string) {
     ? variants.filter((variant) => same(variant.size ?? '', size))
     : variants;
 
-  return matches.find((row) => row.stockQty > 0) ?? matches[0];
+  // Only ever return something buyable. Falling back to matches[0] handed
+  // back a zero-stock variant, which checkout then rejected.
+  return matches.find((row) => row.stockQty > 0) ?? null;
 }
 
 function swatch(name: string): string {
