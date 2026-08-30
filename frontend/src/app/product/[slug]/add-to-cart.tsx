@@ -27,11 +27,15 @@ export function AddToCart({ product }: { product: ProductDetail }) {
   const lowAt = product.lowStockThreshold > 0 ? product.lowStockThreshold : 5;
   const lowSizes = useMemo(
     () =>
-      uniqueSizes(
-        variants.filter(
-          (variant) => variant.stockQty > 0 && variant.stockQty < lowAt,
-        ),
-      ),
+      variants
+        .filter(
+          (variant) =>
+            variant.size && variant.stockQty > 0 && variant.stockQty < lowAt,
+        )
+        .map((variant) => ({
+          size: variant.size as string,
+          qty: variant.stockQty,
+        })),
     [variants, lowAt],
   );
 
@@ -94,7 +98,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
             {sizeOptions.map((option) => {
               const available = inStockSizes.some((item) => same(item, option));
               const selected = same(size, option);
-              const low = lowSizes.some((item) => same(item, option));
+              const low = lowSizes.some((item) => same(item.size, option));
 
               return (
                 <label
@@ -149,7 +153,11 @@ export function AddToCart({ product }: { product: ProductDetail }) {
             </p>
           ) : lowSizes.length > 0 && !size ? (
             <p className="mt-2 text-xs font-semibold text-accent-ink">
-              Selling fast in {lowSizes.join(', ')}.
+              Selling fast —{' '}
+              {lowSizes
+                .map((item) => `only ${item.qty} left in ${item.size}`)
+                .join(', ')}
+              .
             </p>
           ) : inStockSizes.length > 1 && !size ? (
             <p className="mt-2 text-xs text-ink-muted">Select a size</p>
