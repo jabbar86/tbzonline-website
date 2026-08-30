@@ -96,7 +96,13 @@ export function AddToCart({ product }: { product: ProductDetail }) {
                     value={option}
                     checked={selected}
                     disabled={!available}
-                    onChange={() => setSize(option)}
+                    onChange={() => {
+                      setSize(option);
+                      // The confirmation belongs to the size that was added.
+                      // Leaving it up while a different size is selected
+                      // claims that size is in the bag when it is not.
+                      setAdded(false);
+                    }}
                     className="sr-only"
                   />
                   <span>{option}</span>
