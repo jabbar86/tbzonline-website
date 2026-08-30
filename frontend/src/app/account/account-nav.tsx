@@ -7,6 +7,7 @@ import { logout } from '@/app/actions/auth';
 const LINKS = [
   { href: '/account', label: 'Profile' },
   { href: '/account/orders', label: 'My orders' },
+  { href: '/account/notifications', label: 'Notifications' },
   { href: '/account/addresses', label: 'Address book' },
   { href: '/account/wishlist', label: 'Wishlist' },
 ];

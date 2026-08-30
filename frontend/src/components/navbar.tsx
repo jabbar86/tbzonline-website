@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { Bell, Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
 import { StoreSearch } from '@/components/store-search';
@@ -17,7 +17,7 @@ const LINKS = [
   { href: '/contact', label: 'Contact' },
 ];
 
-export function Navbar() {
+export function Navbar({ unread = 0 }: { unread?: number }) {
   const { count } = useCart();
   const [open, setOpen] = useState(false);
 
@@ -63,6 +63,20 @@ export function Navbar() {
             className="hidden text-ink-soft hover:text-ink sm:flex"
           >
             <Heart className="size-5" />
+          </Link>
+          <Link
+            href="/account/notifications"
+            aria-label={
+              unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'
+            }
+            className="relative text-ink-soft hover:text-ink"
+          >
+            <Bell className="size-5" />
+            {unread > 0 ? (
+              <span className="absolute -top-2 -right-2 flex size-4 items-center justify-center rounded-full bg-accent-ink text-[10px] text-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            ) : null}
           </Link>
           <Link href="/account" aria-label="Account" className="text-ink-soft hover:text-ink">
             <User className="size-5" />

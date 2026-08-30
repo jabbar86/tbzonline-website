@@ -1,10 +1,16 @@
 import type { ReactNode } from 'react';
 import { Footer } from './footer';
 import { Navbar } from './navbar';
+import { getNotifications } from '@/app/actions/notifications';
 import { getShopSettings, whatsappChatUrl } from '@/lib/settings';
 
 export async function StoreShell({ children }: { children: ReactNode }) {
-  const settings = await getShopSettings();
+  // Both resolve to nothing for a signed-out visitor, so the header renders
+  // the same either way.
+  const [settings, notifications] = await Promise.all([
+    getShopSettings(),
+    getNotifications(),
+  ]);
 
   const announcementOn = settings?.announcementEnabled !== false;
   const announcement =
@@ -28,7 +34,7 @@ export async function StoreShell({ children }: { children: ReactNode }) {
           </a>
         </div>
       ) : null}
-      <Navbar />
+      <Navbar unread={notifications.unread} />
       <div className="flex-1">{children}</div>
       <Footer settings={settings} />
     </div>

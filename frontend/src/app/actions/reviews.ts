@@ -7,7 +7,7 @@ export type ReviewState = { error?: string; message?: string };
 
 export type ReviewEligibility =
   | { canReview: true; reason: 'ok' }
-  | { canReview: false; reason: 'already_reviewed' | 'not_delivered' };
+  | { canReview: false; reason: 'already_reviewed' };
 
 /**
  * Asks the API whether this customer may review the product, so the page can

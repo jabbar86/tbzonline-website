@@ -146,6 +146,16 @@ export interface ExchangePolicy {
   keepIntact: string;
 }
 
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  publishAt: string;
+  read: boolean;
+}
+
 export interface OrderShipment {
   id: string;
   courierPartner: string | null;

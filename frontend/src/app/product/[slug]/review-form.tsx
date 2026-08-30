@@ -37,14 +37,11 @@ export function ReviewForm({
     return <p className="mt-4 text-sm text-ink-soft">{state.message}</p>;
   }
 
-  // Only buyers who have taken delivery may review. The API enforces this too;
-  // saying so up front just avoids a rejected form.
+  // Any signed-in customer may review; only a second review is refused.
   if (eligibility && !eligibility.canReview) {
     return (
       <p className="mt-4 text-sm text-ink-muted">
-        {eligibility.reason === 'already_reviewed'
-          ? 'You have already reviewed this product.'
-          : 'You can review this once an order containing it has been delivered.'}
+        You have already reviewed this product.
       </p>
     );
   }
