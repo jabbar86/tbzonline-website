@@ -1,8 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ApiError, apiFetch, publicFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
-import { EXCHANGE_WINDOW_DAYS } from '@/lib/settings';
+import {
+  EXCHANGE_WINDOW_DAYS,
+  getShopSettings,
+  whatsappChatUrl,
+} from '@/lib/settings';
 import type {
   CustomerOrderDetail,
   OrderShipment,
@@ -32,9 +36,7 @@ export default async function OrderDetailPage({
   }
 
   const cancelled = order.status === 'cancelled';
-  const settings = await publicFetch<ShopSettings>('/store/settings').catch(
-    () => null,
-  );
+  const settings = await getShopSettings();
   const exchange = exchangeWindow(
     order,
     settings?.exchangePolicy?.windowDays ?? EXCHANGE_WINDOW_DAYS,
@@ -68,7 +70,12 @@ export default async function OrderDetailPage({
         <Tracking shipments={order.shipments} />
       ) : null}
 
-      {exchange ? <ExchangeWindow {...exchange} /> : null}
+      {exchange ? (
+        <ExchangeWindow
+          {...exchange}
+          requestUrl={exchangeRequestUrl(order, settings)}
+        />
+      ) : null}
 
       {cancelled ? (
         <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
@@ -192,14 +199,45 @@ function exchangeWindow(
   };
 }
 
+/**
+ * Opens a chat with the order already quoted. There is no in-app exchange
+ * request yet — every case is reviewed by hand — so this hands off with as
+ * much context prefilled as the link format allows.
+ */
+function exchangeRequestUrl(
+  order: CustomerOrderDetail,
+  settings: ShopSettings | null,
+): string {
+  const items = order.items
+    .map((item) => `${item.productName} x${item.qty}`)
+    .join(', ');
+
+  const message = `Hi, I would like to request an exchange for order ${order.orderNumber} (${items}). The piece has a manufacturing defect and I have the unboxing video.`;
+
+  const digits = (settings?.contactPhone ?? '').replace(/\D/g, '');
+
+  // wa.me is the only form that reliably prefills. A Business short link
+  // ignores ?text=, so the customer gets an empty chat and the order number
+  // from the page instead — hence it is shown beside the button.
+  if (digits.length >= 10) {
+    return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  }
+
+  const base = whatsappChatUrl(settings?.whatsapp);
+
+  return `${base}${base.includes('?') ? '&' : '?'}text=${encodeURIComponent(message)}`;
+}
+
 function ExchangeWindow({
   closesAt,
   daysLeft,
   windowDays,
+  requestUrl,
 }: {
   closesAt: string;
   daysLeft: number;
   windowDays: number;
+  requestUrl: string;
 }) {
   const open = daysLeft > 0;
 
@@ -208,28 +246,51 @@ function ExchangeWindow({
       <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
         Exchange
       </p>
-      <p className="mt-2 text-sm text-ink-soft">
-        {open ? (
-          <>
+
+      {open ? (
+        <>
+          <p className="mt-2 text-sm text-ink-soft">
             <strong>
               {daysLeft} day{daysLeft === 1 ? '' : 's'} left
             </strong>{' '}
             to request an exchange for a manufacturing defect — until{' '}
-            {formatDate(closesAt)}. An unboxing video is required.
-          </>
-        ) : (
-          <>
+            {formatDate(closesAt)}.
+          </p>
+          <p className="mt-2 text-sm text-ink-muted">
+            Have your unboxing video ready: we cannot process an exchange
+            without it, and it cannot be filmed after the parcel is open.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <a
+              href={requestUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center bg-ink px-5 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Request an exchange
+            </a>
+            <Link
+              href="/exchange-policy"
+              className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+            >
+              Read the policy →
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-ink-soft">
             The {windowDays}-day exchange window closed on{' '}
             {formatDate(closesAt)}.
-          </>
-        )}
-      </p>
-      <Link
-        href="/exchange-policy"
-        className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
-      >
-        Read the policy →
-      </Link>
+          </p>
+          <Link
+            href="/exchange-policy"
+            className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+          >
+            Read the policy →
+          </Link>
+        </>
+      )}
     </div>
   );
 }
