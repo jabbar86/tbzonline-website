@@ -21,6 +21,7 @@ export interface ProductCard {
   compareAtPrice: string | null;
   sku: string;
   stockQty: number;
+  trackInventory: boolean;
   isFeatured: boolean;
   category: { id: string; name: string; slug: string } | null;
   thumbnail: string | null;

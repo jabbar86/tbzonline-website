@@ -40,6 +40,8 @@ function look(
     compareAtPrice: null,
     sku: slug.toUpperCase(),
     stockQty: 1,
+    // Editorial lookbook tiles, not catalogue rows — never badge them sold out.
+    trackInventory: false,
     isFeatured: false,
     category: null,
     thumbnail,
