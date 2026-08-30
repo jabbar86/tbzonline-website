@@ -6,13 +6,63 @@ import { placeOrder } from '@/app/actions/checkout';
 import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
 import { useCart, writeCart } from '@/lib/cart';
+import type { Address } from '@/lib/types';
 
-export function CheckoutForm() {
+const NEW_ADDRESS = 'new';
+
+type AddressDraft = {
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  pincode: string;
+};
+
+const EMPTY_DRAFT: AddressDraft = {
+  fullName: '',
+  phone: '',
+  line1: '',
+  line2: '',
+  city: '',
+  state: '',
+  pincode: '',
+};
+
+function toDraft(address: Address): AddressDraft {
+  return {
+    fullName: address.fullName ?? '',
+    phone: address.phone ?? '',
+    line1: address.line1,
+    line2: address.line2 ?? '',
+    city: address.city,
+    state: address.state,
+    pincode: address.pincode,
+  };
+}
+
+export function CheckoutForm({ addresses = [] }: { addresses?: Address[] }) {
   const { items, subtotal } = useCart();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string }>();
   const [pending, setPending] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>('online');
+
+  // Default to the saved address the customer marked default, else the first
+  // one. Someone who has ordered before should not retype anything.
+  const preferred =
+    addresses.find((address) => address.isDefault) ?? addresses[0];
+  const [selectedId, setSelectedId] = useState<string>(
+    preferred?.id ?? NEW_ADDRESS,
+  );
+  const [draft, setDraft] = useState<AddressDraft>(
+    preferred ? toDraft(preferred) : EMPTY_DRAFT,
+  );
+
+  const usingNew = selectedId === NEW_ADDRESS;
+  const set = (key: keyof AddressDraft) => (value: string) =>
+    setDraft((current) => ({ ...current, [key]: value }));
 
   if (done) {
     return (
@@ -71,19 +121,105 @@ export function CheckoutForm() {
       }}
     >
       <div className="flex flex-col gap-4">
-        <Field name="fullName" label="Full name" required />
-        <Field name="phone" label="Phone" required />
-        <Field name="line1" label="Address" required />
-        <Field name="line2" label="Apartment, suite (optional)" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field name="city" label="City" required />
-          <Field name="state" label="State" required />
-        </div>
-        <Field name="pincode" label="Pincode" required />
-        <label className="flex items-center gap-2 text-sm text-ink-soft">
-          <input type="checkbox" name="saveAddress" defaultChecked />
-          Save this address
-        </label>
+        {addresses.length > 0 ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-xs font-semibold tracking-wide uppercase">
+              Deliver to
+            </legend>
+            {addresses.map((address) => (
+              <SavedAddress
+                key={address.id}
+                address={address}
+                checked={selectedId === address.id}
+                onSelect={() => {
+                  setSelectedId(address.id);
+                  setDraft(toDraft(address));
+                }}
+              />
+            ))}
+            <label
+              className={`flex cursor-pointer items-center gap-3 border p-3 text-sm ${
+                usingNew ? 'border-ink bg-ink/[0.03]' : 'border-border-subtle'
+              }`}
+            >
+              <input
+                type="radio"
+                name="addressChoice"
+                checked={usingNew}
+                onChange={() => {
+                  setSelectedId(NEW_ADDRESS);
+                  setDraft(EMPTY_DRAFT);
+                }}
+              />
+              Use a new address
+            </label>
+          </fieldset>
+        ) : null}
+
+        {usingNew || addresses.length === 0 ? (
+          <>
+            <Field
+              name="fullName"
+              label="Full name"
+              required
+              value={draft.fullName}
+              onChange={set('fullName')}
+            />
+            <Field
+              name="phone"
+              label="Phone"
+              required
+              value={draft.phone}
+              onChange={set('phone')}
+            />
+            <Field
+              name="line1"
+              label="Address"
+              required
+              value={draft.line1}
+              onChange={set('line1')}
+            />
+            <Field
+              name="line2"
+              label="Apartment, suite (optional)"
+              value={draft.line2}
+              onChange={set('line2')}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                name="city"
+                label="City"
+                required
+                value={draft.city}
+                onChange={set('city')}
+              />
+              <Field
+                name="state"
+                label="State"
+                required
+                value={draft.state}
+                onChange={set('state')}
+              />
+            </div>
+            <Field
+              name="pincode"
+              label="Pincode"
+              required
+              value={draft.pincode}
+              onChange={set('pincode')}
+            />
+            <label className="flex items-center gap-2 text-sm text-ink-soft">
+              <input type="checkbox" name="saveAddress" defaultChecked />
+              Save this address
+            </label>
+          </>
+        ) : (
+          // A saved address still has to reach the server, and the checkout
+          // API takes the address itself rather than an id.
+          Object.entries(draft).map(([key, value]) => (
+            <input key={key} type="hidden" name={key} value={value} />
+          ))
+        )}
       </div>
 
       <aside className="h-fit border border-border-subtle bg-white p-6">
@@ -176,14 +312,62 @@ function PaymentChoice({
   );
 }
 
+function SavedAddress({
+  address,
+  checked,
+  onSelect,
+}: {
+  address: Address;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer gap-3 border p-3 ${
+        checked ? 'border-ink bg-ink/[0.03]' : 'border-border-subtle'
+      }`}
+    >
+      <input
+        type="radio"
+        name="addressChoice"
+        checked={checked}
+        onChange={onSelect}
+        className="mt-1"
+      />
+      <span className="flex min-w-0 flex-col gap-0.5 text-sm">
+        <span className="font-semibold">
+          {address.fullName ?? 'Saved address'}
+          {address.isDefault ? (
+            <span className="ml-2 text-[10px] tracking-[0.14em] text-accent-ink uppercase">
+              Default
+            </span>
+          ) : null}
+        </span>
+        <span className="text-ink-muted">
+          {[address.line1, address.line2, address.city, address.state, address.pincode]
+            .filter(Boolean)
+            .join(', ')}
+        </span>
+        {address.phone ? (
+          <span className="text-ink-muted">{address.phone}</span>
+        ) : null}
+      </span>
+    </label>
+  );
+}
+
 function Field({
   name,
   label,
   required,
+  value,
+  onChange,
 }: {
   name: string;
   label: string;
   required?: boolean;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <label className="flex flex-col gap-2 text-xs font-semibold tracking-wide uppercase">
@@ -191,6 +375,8 @@ function Field({
       <input
         name={name}
         required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
         className="h-11 border border-border-subtle bg-white px-3 text-sm font-normal normal-case"
       />
     </label>
