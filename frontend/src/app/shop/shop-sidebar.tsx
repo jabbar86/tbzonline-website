@@ -1,0 +1,193 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { shopHref } from './shop-query';
+
+export function CategorySelect({
+  categories,
+}: {
+  categories: { slug: string; name: string; count: number }[];
+}) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const selected = params.get('featured')
+    ? 'featured'
+    : params.get('sale')
+      ? 'sale'
+      : (params.get('category') ?? '');
+
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-xs font-semibold tracking-[0.14em] uppercase">
+        Product categories
+      </span>
+      <select
+        value={selected}
+        className="h-11 border border-border-subtle bg-white px-3 text-sm"
+        onChange={(event) => {
+          const value = event.target.value;
+          router.push(
+            shopHref(params, {
+              category: value && value !== 'featured' && value !== 'sale' ? value : null,
+              featured: value === 'featured' ? 'true' : null,
+              sale: value === 'sale' ? 'true' : null,
+            }),
+          );
+        }}
+      >
+        <option value="">Select a category</option>
+        <option value="featured">Best sellers</option>
+        <option value="sale">Sale</option>
+        {categories.map((category) => (
+          <option key={category.slug} value={category.slug}>
+            {category.name}
+            {category.count ? ` (${category.count})` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
+const STANDARD_COLORS = [
+  'Black',
+  'Ivory',
+  'Gold',
+  'Rose',
+  'Teal',
+  'White',
+  'Navy',
+  'Maroon',
+  'Beige',
+  'Olive',
+];
+
+export function ColorFilter({
+  colors,
+}: {
+  colors: { name: string; count: number }[];
+}) {
+  const params = useSearchParams();
+  const options = mergeFacets(STANDARD_COLORS, colors);
+  const selected = params.get('color');
+
+  return (
+    <div>
+      <p className="text-xs font-semibold tracking-[0.14em] uppercase">
+        Filter by colour
+      </p>
+      <ul className="mt-4 max-h-64 overflow-y-auto pr-1">
+        {options.map((color) => {
+          const active = selected?.toLowerCase() === color.name.toLowerCase();
+          return (
+            <li key={color.name}>
+              <Link
+                href={shopHref(params, { color: active ? null : color.name })}
+                className={`flex items-center justify-between gap-3 py-2 text-sm ${
+                  active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span
+                    className="size-3.5 rounded-full border border-border-subtle"
+                    style={{ background: swatch(color.name) }}
+                  />
+                  {color.name}
+                </span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-surface-warm text-[11px] text-ink-muted">
+                  {color.count}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function SizeFilter({
+  sizes,
+}: {
+  sizes: { name: string; count: number }[];
+}) {
+  const params = useSearchParams();
+  const options = mergeFacets(STANDARD_SIZES, sizes);
+  const selected = params.get('size');
+
+  return (
+    <div>
+      <p className="text-xs font-semibold tracking-[0.14em] uppercase">
+        Filter by size
+      </p>
+      <ul className="mt-4 flex flex-wrap gap-2">
+        {options.map((size) => {
+          const active = selected?.toLowerCase() === size.name.toLowerCase();
+          return (
+            <li key={size.name}>
+              <Link
+                href={shopHref(params, { size: active ? null : size.name })}
+                className={`inline-flex min-w-11 items-center justify-center gap-1.5 border px-2.5 py-1.5 text-xs ${
+                  active
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-border-subtle text-ink-soft hover:border-ink hover:text-ink'
+                }`}
+              >
+                {size.name}
+                <span className={active ? 'text-white/70' : 'text-ink-muted'}>
+                  {size.count}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function mergeFacets(
+  standard: string[],
+  catalog: { name: string; count: number }[],
+) {
+  const byName = new Map(
+    catalog.map((item) => [item.name.toLowerCase(), item]),
+  );
+  const listed = standard.map((name) => ({
+    name: byName.get(name.toLowerCase())?.name ?? name,
+    count: byName.get(name.toLowerCase())?.count ?? 0,
+  }));
+  const extras = catalog.filter(
+    (item) => !standard.some((name) => name.toLowerCase() === item.name.toLowerCase()),
+  );
+  return [...listed, ...extras];
+}
+
+function swatch(name: string): string {
+  const key = name.toLowerCase();
+  const map: Record<string, string> = {
+    beige: '#d4c4a8',
+    black: '#1a1a1a',
+    'deep black': '#111',
+    blue: '#3b6b8c',
+    'light blue': '#8fb4d4',
+    navy: '#1e3a5f',
+    green: '#4a6b3a',
+    olive: '#6b7a3d',
+    maroon: '#7a2a3a',
+    red: '#9b2c2c',
+    pink: '#d48aa8',
+    rose: '#c97b84',
+    gold: '#c4956b',
+    cream: '#f5ede3',
+    ivory: '#f3e6c9',
+    white: '#f8f4ee',
+    teal: '#3d6b6b',
+    grey: '#8a8680',
+    gray: '#8a8680',
+    brown: '#6b4a32',
+  };
+  return map[key] ?? '#c4956b';
+}

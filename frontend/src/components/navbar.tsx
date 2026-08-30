@@ -1,0 +1,119 @@
+'use client';
+
+import Link from 'next/link';
+import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { BrandLogo } from '@/components/brand-logo';
+import { StoreSearch } from '@/components/store-search';
+import { useCart } from '@/lib/cart';
+
+const LINKS = [
+  { href: '/', label: 'Home' },
+  { href: '/shop', label: 'Shop' },
+  { href: '/shop?category=top-plazzo-sets', label: 'Plazzo Sets' },
+  { href: '/shop?category=anarkali-dresses', label: 'Anarkali' },
+  { href: '/shop?featured=true', label: 'Best Sellers' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+];
+
+export function Navbar() {
+  const { count } = useCart();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border-subtle bg-canvas/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-5">
+        <div className="flex min-w-0 items-center gap-6">
+          <Link href="/" className="flex shrink-0 items-center" aria-label="TBZ Online home">
+            <span className="lg:hidden">
+              <BrandLogo size={40} />
+            </span>
+            <span className="hidden lg:block">
+              <BrandLogo size={48} />
+            </span>
+          </Link>
+          <nav className="hidden items-center gap-3.5 text-xs font-semibold tracking-[0.16em] uppercase xl:gap-5 lg:flex">
+            {LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-ink-soft hover:text-ink"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 sm:gap-4">
+          <Suspense>
+            <StoreSearch />
+          </Suspense>
+          <Link
+            href="/account/wishlist"
+            aria-label="Wishlist"
+            className="hidden text-ink-soft hover:text-ink sm:flex"
+          >
+            <Heart className="size-5" />
+          </Link>
+          <Link href="/account" aria-label="Account" className="text-ink-soft hover:text-ink">
+            <User className="size-5" />
+          </Link>
+          <Link href="/cart" aria-label="Cart" className="relative text-ink-soft hover:text-ink">
+            <ShoppingBag className="size-5" />
+            {count > 0 ? (
+              <span className="absolute -top-2 -right-2 flex size-4 items-center justify-center rounded-full bg-accent-ink text-[10px] text-white">
+                {count}
+              </span>
+            ) : null}
+          </Link>
+          <button
+            type="button"
+            className="flex size-10 items-center justify-center text-ink lg:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
+      </div>
+
+      {open ? (
+        <nav
+          id="mobile-nav"
+          className="border-t border-border-subtle bg-canvas px-4 py-4 lg:hidden"
+        >
+          <div className="flex flex-col gap-1">
+            {LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="py-3 text-sm font-semibold tracking-[0.14em] text-ink-soft uppercase"
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <Link
+              href="/account/wishlist"
+              className="py-3 text-sm font-semibold tracking-[0.14em] text-ink-soft uppercase sm:hidden"
+              onClick={() => setOpen(false)}
+            >
+              Wishlist
+            </Link>
+          </div>
+        </nav>
+      ) : null}
+    </header>
+  );
+}

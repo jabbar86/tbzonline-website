@@ -1,0 +1,190 @@
+import Link from 'next/link';
+import { ProductCard } from '@/components/product-card';
+import { PromoBanner } from '@/components/promo-banner';
+import { publicFetch } from '@/lib/api';
+import { HERO_IMAGE } from '@/lib/home-lookbook';
+import type { Paginated, ProductCard as ProductCardType, ShopSettings } from '@/lib/types';
+import { ShopPagination } from './shop-pagination';
+import { CategorySelect, ColorFilter, SizeFilter } from './shop-sidebar';
+import { ShopToolbar } from './shop-toolbar';
+import { paramsFromRecord, shopHref } from './shop-query';
+
+type ShopFilters = {
+  total: number;
+  featured: number;
+  sale: number;
+  categories: { slug: string; name: string; count: number }[];
+  colors: { name: string; count: number }[];
+  sizes: { name: string; count: number }[];
+};
+
+const LIMITS = new Set(['9', '12', '18', '24']);
+
+export default async function ShopPage({
+  searchParams,
+}: PageProps<'/shop'>) {
+  const params = await searchParams;
+  const current = paramsFromRecord(params);
+  const limit = LIMITS.has(current.get('limit') ?? '')
+    ? current.get('limit')!
+    : '9';
+  const cols = ['1', '2', '3', '4'].includes(current.get('cols') ?? '')
+    ? current.get('cols')!
+    : '3';
+  const page = Math.max(1, Number(current.get('page') ?? '1') || 1);
+
+  const query = new URLSearchParams();
+  for (const key of ['category', 'search', 'color', 'size', 'sort', 'featured', 'sale']) {
+    const value = current.get(key);
+    if (value) query.set(key, value);
+  }
+  query.set('limit', limit);
+  query.set('page', String(page));
+
+  const filterQuery = new URLSearchParams();
+  for (const key of ['category', 'search', 'color', 'size', 'featured', 'sale']) {
+    const value = current.get(key);
+    if (value) filterQuery.set(key, value);
+  }
+
+  const [products, filters, settings] = await Promise.all([
+    publicFetch<Paginated<ProductCardType>>(
+      `/store/products?${query.toString()}`,
+    ).catch(() => emptyPage<ProductCardType>(page, Number(limit))),
+    publicFetch<ShopFilters>(
+      `/store/filters${filterQuery.toString() ? `?${filterQuery}` : ''}`,
+    ).catch(() => emptyFilters()),
+    publicFetch<ShopSettings>('/store/settings').catch(() => null),
+  ]);
+
+  const shopBanner =
+    settings?.banner?.showOnShop === false ? null : settings?.banner;
+  const totalPages = Math.max(1, Math.ceil(products.total / products.limit));
+  const gridClass =
+    cols === '1'
+      ? 'grid-cols-1'
+      : cols === '2'
+        ? 'grid-cols-2'
+        : cols === '4'
+          ? 'grid-cols-2 lg:grid-cols-4'
+          : 'grid-cols-2 lg:grid-cols-3';
+
+  const categoryName = filters.categories.find(
+    (category) => category.slug === current.get('category'),
+  )?.name;
+
+  return (
+    <main>
+      {shopBanner ? <PromoBanner banner={shopBanner} /> : null}
+
+      <section className="relative flex min-h-[220px] items-center justify-center overflow-hidden sm:min-h-[280px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={HERO_IMAGE}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+        <div className="absolute inset-0 bg-ink/45" />
+        <div className="relative px-4 py-12 text-center text-white">
+          <h1 className="font-display text-5xl sm:text-6xl">Shop</h1>
+          <div className="mt-6 flex flex-wrap justify-center gap-8 text-xs tracking-[0.16em] uppercase">
+            <HeroStat
+              href="/shop"
+              label="All"
+              count={filters.total}
+              active={!current.get('featured') && !current.get('sale') && !current.get('category')}
+            />
+            <HeroStat
+              href={shopHref(current, { featured: 'true', sale: null, category: null })}
+              label="Featured"
+              count={filters.featured}
+              active={current.get('featured') === 'true'}
+            />
+            <HeroStat
+              href={shopHref(current, { sale: 'true', featured: null, category: null })}
+              label="Sale"
+              count={filters.sale}
+              active={current.get('sale') === 'true'}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+        <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <aside className="flex flex-col gap-8">
+            <CategorySelect categories={filters.categories} />
+
+            <ColorFilter colors={filters.colors} />
+            <SizeFilter sizes={filters.sizes} />
+          </aside>
+
+          <section className="min-w-0">
+            <ShopToolbar page={page} totalPages={totalPages} />
+
+            {categoryName || current.get('search') ? (
+              <p className="mt-4 text-sm text-ink-muted">
+                {current.get('search')
+                  ? `Results for “${current.get('search')}”`
+                  : categoryName}
+              </p>
+            ) : null}
+
+            {products.rows.length === 0 ? (
+              <p className="mt-16 text-center text-sm text-ink-muted">
+                No products match this filter yet.
+              </p>
+            ) : (
+              <div className={`mt-6 grid gap-6 ${gridClass}`}>
+                {products.rows.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    badge={product.compareAtPrice ? 'Sale' : undefined}
+                  />
+                ))}
+              </div>
+            )}
+
+            <ShopPagination
+              page={page}
+              totalPages={totalPages}
+              total={products.total}
+              limit={products.limit}
+              current={current}
+            />
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function HeroStat({
+  href,
+  label,
+  count,
+  active,
+}: {
+  href: string;
+  label: string;
+  count: number;
+  active: boolean;
+}) {
+  return (
+    <Link href={href} className={active ? 'text-white' : 'text-white/75 hover:text-white'}>
+      <p className="font-semibold">{label}</p>
+      <p className="mt-1 normal-case tracking-normal text-white/80">
+        {count} {count === 1 ? 'Product' : 'Products'}
+      </p>
+    </Link>
+  );
+}
+
+function emptyPage<T>(page: number, limit: number): Paginated<T> {
+  return { rows: [], total: 0, page, limit };
+}
+
+function emptyFilters(): ShopFilters {
+  return { total: 0, featured: 0, sale: 0, categories: [], colors: [], sizes: [] };
+}

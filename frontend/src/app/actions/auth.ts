@@ -1,0 +1,240 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { ApiError, publicFetch } from '@/lib/api';
+import {
+  isValidEmail,
+  isValidPhone,
+  passwordError,
+} from '@/lib/password';
+import { SESSION_COOKIE, SESSION_MAX_AGE, apiBaseUrl } from '@/lib/session';
+import type { AuthResponse } from '@/lib/types';
+
+export interface AuthState {
+  error?: string;
+  message?: string;
+  email?: string;
+  resetUrl?: string;
+  fieldErrors?: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    password?: string;
+    confirmPassword?: string;
+  };
+}
+
+async function authenticate(
+  path: string,
+  body: Record<string, string>,
+): Promise<AuthState> {
+  try {
+    const response = await fetch(`${apiBaseUrl()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+    const payload = (await response.json().catch(() => ({}))) as AuthResponse & {
+      message?: string | string[];
+    };
+
+    if (!response.ok) {
+      const message = Array.isArray(payload.message)
+        ? payload.message.join(', ')
+        : payload.message;
+      return { error: message ?? 'Unable to continue.' };
+    }
+
+    (await cookies()).set(SESSION_COOKIE, payload.accessToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: SESSION_MAX_AGE,
+      path: '/',
+    });
+  } catch {
+    return { error: 'Unable to reach the store right now.' };
+  }
+
+  redirect('/');
+}
+
+export async function register(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const fullName = String(formData.get('fullName') ?? '').trim();
+  const email = String(formData.get('email') ?? '').trim();
+  const phone = String(formData.get('phone') ?? '').trim();
+  const password = String(formData.get('password') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+  const fieldErrors: NonNullable<AuthState['fieldErrors']> = {};
+
+  if (fullName.length < 2) {
+    fieldErrors.fullName = 'Enter your full name.';
+  }
+  if (!isValidEmail(email)) {
+    fieldErrors.email = 'Enter a valid email address.';
+  }
+  if (!isValidPhone(phone)) {
+    fieldErrors.phone = 'Enter a valid phone number.';
+  }
+  const weak = passwordError(password);
+  if (weak) fieldErrors.password = weak;
+  if (password !== confirmPassword) {
+    fieldErrors.confirmPassword = 'Passwords do not match.';
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors };
+  }
+
+  try {
+    const result = await publicFetch<AuthState>('/store/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        password,
+        confirmPassword,
+        fullName,
+        ...(phone ? { phone } : {}),
+      }),
+    });
+    return {
+      message: result.message,
+      email,
+    };
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : 'Unable to continue.',
+    };
+  }
+}
+
+export async function verifyEmail(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  try {
+    const result = await publicFetch<AuthState>('/store/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify(
+        compact({
+          tokenHash: String(formData.get('tokenHash') ?? ''),
+          type: String(formData.get('type') ?? ''),
+          token: String(formData.get('token') ?? ''),
+          email: String(formData.get('email') ?? ''),
+          accessToken: String(formData.get('accessToken') ?? ''),
+        }),
+      ),
+    });
+    return { message: result.message };
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : 'Unable to continue.',
+    };
+  }
+}
+
+export async function resendVerification(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  try {
+    const result = await publicFetch<AuthState>(
+      '/store/auth/resend-verification',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          email: String(formData.get('email') ?? '').trim(),
+        }),
+      },
+    );
+    return { message: result.message };
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : 'Unable to continue.',
+    };
+  }
+}
+
+export async function login(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  return authenticate('/store/auth/login', {
+    email: String(formData.get('email') ?? '').trim(),
+    password: String(formData.get('password') ?? ''),
+  });
+}
+
+export async function logout() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect('/');
+}
+
+export async function forgotPassword(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  try {
+    const result = await publicFetch<AuthState>('/store/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: String(formData.get('email') ?? '').trim(),
+      }),
+    });
+    return {
+      message: result.message,
+      resetUrl: result.resetUrl,
+    };
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : 'Unable to continue.',
+    };
+  }
+}
+
+export async function resetPassword(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const password = String(formData.get('password') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+  const fieldErrors: NonNullable<AuthState['fieldErrors']> = {};
+  const weak = passwordError(password);
+  if (weak) fieldErrors.password = weak;
+  if (password !== confirmPassword) {
+    fieldErrors.confirmPassword = 'Passwords do not match.';
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors };
+  }
+
+  try {
+    const result = await publicFetch<AuthState>('/store/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...compact({
+          token: String(formData.get('token') ?? ''),
+          accessToken: String(formData.get('accessToken') ?? ''),
+        }),
+        password,
+        confirmPassword,
+      }),
+    });
+    return { message: result.message };
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : 'Unable to continue.',
+    };
+  }
+}
+
+function compact(values: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value.length > 0),
+  );
+}

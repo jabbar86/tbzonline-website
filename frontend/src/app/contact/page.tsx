@@ -1,0 +1,77 @@
+import type { Metadata } from 'next';
+import { Mail, Phone } from 'lucide-react';
+import { publicFetch } from '@/lib/api';
+import { STORE_ADDRESS } from '@/lib/settings';
+import type { ShopSettings } from '@/lib/types';
+import { ContactForm } from './contact-form';
+
+export const metadata: Metadata = {
+  title: 'Contact us · TBZ Online',
+  description:
+    'Get in touch with TBZ Online for orders, sizing, and collection questions.',
+};
+
+const FALLBACK = {
+  email: 'hello@tbzonline.com',
+  phone: '+91 12345 67890',
+  storeAddress: STORE_ADDRESS,
+};
+
+export default async function ContactPage() {
+  const settings = await publicFetch<ShopSettings>('/store/settings').catch(
+    () => null,
+  );
+
+  const email = settings?.contactEmail ?? FALLBACK.email;
+  const phone = settings?.contactPhone ?? FALLBACK.phone;
+  const storeAddress = settings?.address ?? FALLBACK.storeAddress;
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-14">
+      <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-ink-muted">
+        We love to hear from you on our customer service, merchandise, website
+        or any topics you want to share with us. Your comments and suggestions
+        will be appreciated.
+      </p>
+      <h1 className="mt-6 text-center font-display text-3xl tracking-[0.08em] uppercase sm:text-4xl">
+        Get in touch
+      </h1>
+
+      <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.85fr)] lg:gap-16">
+        <section>
+          <h2 className="text-lg font-semibold">Send us an email</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Ask us anything! We&apos;re here to help.
+          </p>
+          <div className="mt-6">
+            <ContactForm to={email} />
+          </div>
+        </section>
+
+        <aside className="bg-surface-warm px-6 py-8 sm:px-8">
+          <ul className="flex flex-col gap-4 text-sm text-ink-soft">
+            <li className="flex items-start gap-3">
+              <Phone className="mt-0.5 size-4 shrink-0 text-ink" />
+              <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-ink">
+                {phone}
+              </a>
+            </li>
+            <li className="flex items-start gap-3">
+              <Mail className="mt-0.5 size-4 shrink-0 text-ink" />
+              <a href={`mailto:${email}`} className="hover:text-ink">
+                {email}
+              </a>
+            </li>
+          </ul>
+
+          <div className="mt-8">
+            <h3 className="text-sm font-semibold">Store Address</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              {storeAddress}
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}

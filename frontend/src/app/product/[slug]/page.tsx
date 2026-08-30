@@ -1,0 +1,96 @@
+import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { ApiError, publicFetch } from '@/lib/api';
+import { formatCurrency } from '@/lib/format';
+import { SESSION_COOKIE } from '@/lib/session';
+import type { ProductDetail, ProductReview } from '@/lib/types';
+import { AddToCart } from './add-to-cart';
+import { ProductImage } from './product-image';
+import { ReviewForm } from './review-form';
+
+export default async function ProductPage({
+  params,
+}: PageProps<'/product/[slug]'>) {
+  const { slug } = await params;
+
+  let product: ProductDetail;
+  try {
+    product = await publicFetch<ProductDetail>(`/store/products/${slug}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+
+  const reviews = await publicFetch<{ rows: ProductReview[] }>(
+    `/store/products/${slug}/reviews`,
+  ).catch(() => ({ rows: [] }));
+
+  const image =
+    product.images?.find((row) => row.isThumbnail)?.url ??
+    product.images?.[0]?.url ??
+    product.thumbnail;
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <ProductImage src={image} alt={product.name} />
+
+      <div className="flex flex-col gap-6">
+        <p className="text-xs tracking-[0.18em] text-accent-ink uppercase">
+          {product.category?.name ?? 'Collection'}
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl">{product.name}</h1>
+        <p className="text-xl text-ink-soft">
+          {formatCurrency(product.sellingPrice)}
+        </p>
+        {product.description ? (
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {product.description}
+          </p>
+        ) : null}
+        <AddToCart product={product} />
+        <dl className="grid grid-cols-2 gap-3 text-sm text-ink-soft">
+          <div>
+            <dt className="text-xs tracking-wide text-ink-muted uppercase">SKU</dt>
+            <dd>{product.sku}</dd>
+          </div>
+          {product.fabricType ? (
+            <div>
+              <dt className="text-xs tracking-wide text-ink-muted uppercase">
+                Fabric
+              </dt>
+              <dd>{product.fabricType}</dd>
+            </div>
+          ) : null}
+        </dl>
+
+        <section>
+          <h2 className="font-display text-2xl">Reviews</h2>
+          <ReviewForm
+            slug={product.slug}
+            signedIn={Boolean((await cookies()).get(SESSION_COOKIE)?.value)}
+          />
+          {reviews.rows.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-muted">
+              No published reviews yet.
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-4">
+              {reviews.rows.map((review) => (
+                <li key={review.id} className="border-t border-border-subtle pt-4">
+                  <p className="text-sm font-semibold">
+                    {review.customerName} · {review.rating}/5
+                  </p>
+                  {review.body ? (
+                    <p className="mt-1 text-sm text-ink-muted">{review.body}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        </div>
+      </div>
+    </main>
+  );
+}

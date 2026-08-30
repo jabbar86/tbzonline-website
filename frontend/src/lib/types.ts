@@ -1,0 +1,148 @@
+export interface Paginated<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface CategoryRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sortOrder: number;
+}
+
+export interface ProductCard {
+  id: string;
+  name: string;
+  slug: string;
+  sellingPrice: string;
+  compareAtPrice: string | null;
+  sku: string;
+  stockQty: number;
+  isFeatured: boolean;
+  category: { id: string; name: string; slug: string } | null;
+  thumbnail: string | null;
+}
+
+export interface ProductDetail extends ProductCard {
+  description: string | null;
+  fabricType: string | null;
+  collection: string | null;
+  trackInventory: boolean;
+  images: { id: string; url: string; isThumbnail: boolean }[];
+  variants: {
+    id: string;
+    size: string | null;
+    color: string | null;
+    sku: string | null;
+    stockQty: number;
+    priceOverride: string | null;
+  }[];
+  tags: { id: string; tag: string }[];
+}
+
+export interface ProductReview {
+  id: string;
+  rating: number;
+  body: string | null;
+  createdAt: string;
+  customerName: string;
+}
+
+export interface ShopBannerSlide {
+  imageUrl: string;
+  headline: string | null;
+  subtext: string | null;
+  linkUrl: string;
+  linkLabel: string;
+}
+
+export interface ShopBanner {
+  enabled: boolean;
+  showOnShop: boolean;
+  slides: ShopBannerSlide[];
+}
+
+export interface ShopSettings {
+  storeName: string;
+  currency: string;
+  freeShippingAbove: number;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  googleAnalyticsId: string | null;
+  instagramUrl: string | null;
+  facebookUrl: string | null;
+  announcementEnabled: boolean;
+  announcement: string | null;
+  banner: ShopBanner;
+}
+
+export interface CustomerProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  status: string;
+  emailVerified: boolean;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  expiresIn: string;
+  customer: CustomerProfile;
+}
+
+export interface CartItem {
+  productId: string;
+  slug: string;
+  name: string;
+  price: string;
+  qty: number;
+  image: string | null;
+  variantId?: string;
+  size?: string | null;
+  color?: string | null;
+}
+
+export interface Address {
+  id: string;
+  fullName: string | null;
+  phone: string | null;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  isDefault: boolean;
+}
+
+export interface CustomerOrder {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  total: string;
+  placedAt: string;
+  items: { productName: string; qty: number; lineTotal: string }[];
+}
+
+export interface WishlistRow {
+  id: string;
+  productId: string;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    sellingPrice: string;
+    compareAtPrice: string | null;
+    thumbnail: string | null;
+  } | null;
+}
