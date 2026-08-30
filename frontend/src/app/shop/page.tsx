@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
+import { Reveal } from '@/components/reveal';
 import { PromoBanner } from '@/components/promo-banner';
 import { publicFetch } from '@/lib/api';
 import { HERO_IMAGE } from '@/lib/home-lookbook';
@@ -136,12 +137,18 @@ export default async function ShopPage({
               </p>
             ) : (
               <div className={`mt-6 grid gap-6 ${gridClass}`}>
-                {products.rows.map((product) => (
-                  <ProductCard
+                {products.rows.map((product, index) => (
+                  <Reveal
                     key={product.id}
-                    product={product}
-                    badge={product.compareAtPrice ? 'Sale' : undefined}
-                  />
+                    // Only the first row is staggered; past that the delay
+                    // would outlast the scroll and read as lag.
+                    delay={Math.min(index, 3) * 70}
+                  >
+                    <ProductCard
+                      product={product}
+                      badge={product.compareAtPrice ? 'Sale' : undefined}
+                    />
+                  </Reveal>
                 ))}
               </div>
             )}

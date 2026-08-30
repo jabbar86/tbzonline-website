@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { RefreshCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { CategoryCircles } from '@/components/category-circles';
 import { ProductCard } from '@/components/product-card';
+import { Reveal } from '@/components/reveal';
 import { PromoBanner } from '@/components/promo-banner';
 import { publicFetch } from '@/lib/api';
 import {
@@ -155,8 +156,10 @@ function ProductRow({
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-        {products.map((product) => (
-          <ProductCard key={product.id} product={product} badge={badge} />
+        {products.map((product, index) => (
+          <Reveal key={product.id} delay={index * 70}>
+            <ProductCard product={product} badge={badge} />
+          </Reveal>
         ))}
       </div>
     </section>

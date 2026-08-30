@@ -25,3 +25,62 @@ body {
   color: var(--color-ink);
   overflow-x: hidden;
 }
+
+/* --- Motion ---------------------------------------------------------------
+ * Kept deliberately quiet: a boutique catalogue should feel composed, so
+ * movement is short, small in distance, and eased out rather than bounced.
+ */
+
+@keyframes tbz-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tbz-pop {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+/* Hidden until observed, so nothing flashes in before it is revealed. */
+.reveal {
+  opacity: 0;
+}
+
+.reveal[data-shown='true'] {
+  animation: tbz-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  /* Set inline per item to stagger a grid without a class per position. */
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.badge-pop {
+  animation: tbz-pop 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/*
+ * Respecting this is not optional: vestibular disorders make parallax and
+ * fly-ins genuinely unpleasant. Content must still be visible, so `.reveal`
+ * is reset to opaque rather than simply having its animation removed.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal,
+  .reveal[data-shown='true'] {
+    opacity: 1;
+    animation: none;
+  }
+}

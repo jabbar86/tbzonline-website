@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Bell, Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
 import { StoreSearch } from '@/components/store-search';
 import { useCart } from '@/lib/cart';
@@ -18,8 +18,17 @@ const LINKS = [
 ];
 
 export function Navbar({ unread = 0 }: { unread?: number }) {
+  const [bump, setBump] = useState(false);
   const { count } = useCart();
+  const previousCount = useRef(count);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (count > previousCount.current) {
+      setBump(true);
+    }
+    previousCount.current = count;
+  }, [count]);
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
@@ -84,7 +93,13 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
           <Link href="/cart" aria-label="Cart" className="relative text-ink-soft hover:text-ink">
             <ShoppingBag className="size-5" />
             {count > 0 ? (
-              <span className="absolute -top-2 -right-2 flex size-4 items-center justify-center rounded-full bg-accent-ink text-[10px] text-white">
+              <span
+                key={count}
+                onAnimationEnd={() => setBump(false)}
+                className={`absolute -top-2 -right-2 flex size-4 items-center justify-center rounded-full bg-accent-ink text-[10px] text-white ${
+                  bump ? 'badge-pop' : ''
+                }`}
+              >
                 {count}
               </span>
             ) : null}
