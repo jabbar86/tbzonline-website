@@ -246,9 +246,9 @@ function ReviewInvite({ order }: { order: CustomerOrderDetail }) {
           <li key={item.id}>
             <Link
               href={`/product/${item.productSlug}#reviews`}
-              className="inline-flex h-10 items-center border border-border-subtle bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase hover:border-ink"
+              className="inline-flex h-10 max-w-full items-center border border-border-subtle bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase hover:border-ink"
             >
-              Review {item.productName}
+              <span className="truncate">Review {item.productName}</span>
             </Link>
           </li>
         ))}
@@ -388,7 +388,7 @@ function Tracking({ shipments }: { shipments: OrderShipment[] }) {
 
 function Progress({ reached }: { reached: number }) {
   return (
-    <ol className="mt-8 grid gap-2 sm:grid-cols-5">
+    <ol className="mt-8 grid grid-cols-5 gap-1.5 sm:gap-2">
       {STAGES.map((stage, index) => {
         const done = reached >= index && reached !== -1;
         return (
@@ -398,7 +398,7 @@ function Progress({ reached }: { reached: number }) {
               className={`h-1 w-full ${done ? 'bg-ink' : 'bg-border-subtle'}`}
             />
             <span
-              className={`text-xs tracking-wide uppercase ${
+              className={`text-[10px] leading-tight tracking-wide uppercase sm:text-xs ${
                 done ? 'text-ink' : 'text-ink-muted'
               }`}
             >
