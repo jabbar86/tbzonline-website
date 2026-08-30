@@ -146,6 +146,16 @@ export interface ExchangePolicy {
   keepIntact: string;
 }
 
+export interface ReviewHighlight {
+  id: string;
+  rating: number;
+  body: string;
+  createdAt: string;
+  customerName: string;
+  productName: string;
+  productSlug: string;
+}
+
 export interface AppNotification {
   id: string;
   type: string;

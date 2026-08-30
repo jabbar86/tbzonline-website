@@ -3,6 +3,7 @@ import { RefreshCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { CategoryCircles } from '@/components/category-circles';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
+import { ReviewHighlights } from '@/components/review-highlights';
 import { PromoBanner } from '@/components/promo-banner';
 import { publicFetch } from '@/lib/api';
 import {
@@ -15,6 +16,7 @@ import type {
   CategoryRow,
   Paginated,
   ProductCard as ProductCardType,
+  ReviewHighlight,
   ShopSettings,
 } from '@/lib/types';
 
@@ -26,7 +28,8 @@ const TRUST = [
 ];
 
 export default async function HomePage() {
-  const [arrivals, featured, categories, settings] = await Promise.all([
+  const [arrivals, featured, categories, settings, highlights] =
+    await Promise.all([
     publicFetch<Paginated<ProductCardType>>('/store/products?limit=4').catch(
       () => emptyPage<ProductCardType>(),
     ),
@@ -37,7 +40,10 @@ export default async function HomePage() {
       rows: [],
     })),
     publicFetch<ShopSettings>('/store/settings').catch(() => null),
-  ]);
+    publicFetch<{ rows: ReviewHighlight[] }>(
+      '/store/reviews/highlights',
+    ).catch(() => ({ rows: [] as ReviewHighlight[] })),
+    ]);
 
   const newArrivals = withLookbook(arrivals.rows, LOOKBOOK_ARRIVALS);
   const bestsellers = withLookbook(
@@ -111,19 +117,7 @@ export default async function HomePage() {
         products={bestsellers}
       />
 
-      <section className="bg-surface-warm px-4 py-12 sm:px-5 sm:py-16">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="font-display text-2xl sm:text-3xl">Loved by our customers</h2>
-          <p className="mt-6 text-base leading-relaxed text-ink-soft">
-            “The fabric and finish are exceptional. I ordered an Anarkali for
-            Eid and it arrived exactly as shown — elegant, comfortable, and
-            ready to wear.”
-          </p>
-          <p className="mt-4 text-xs tracking-[0.16em] text-accent-ink uppercase">
-            Ayesha · Mumbai
-          </p>
-        </div>
-      </section>
+      <ReviewHighlights reviews={highlights.rows} />
     </main>
   );
 }
