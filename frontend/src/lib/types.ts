@@ -69,6 +69,7 @@ export interface ShopSettings {
   storeName: string;
   currency: string;
   freeShippingAbove: number;
+  shippingFee: number;
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;

@@ -42,7 +42,15 @@ function toDraft(address: Address): AddressDraft {
   };
 }
 
-export function CheckoutForm({ addresses = [] }: { addresses?: Address[] }) {
+export function CheckoutForm({
+  addresses = [],
+  shippingFee,
+  freeShippingAbove,
+}: {
+  addresses?: Address[];
+  shippingFee: number;
+  freeShippingAbove: number;
+}) {
   const { items, subtotal } = useCart();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string }>();
@@ -61,6 +69,12 @@ export function CheckoutForm({ addresses = [] }: { addresses?: Address[] }) {
   );
 
   const usingNew = selectedId === NEW_ADDRESS;
+
+  // Mirrors the server's rule exactly. The button used to promise the
+  // subtotal while the order was charged subtotal + shipping.
+  const shipping = subtotal >= freeShippingAbove ? 0 : shippingFee;
+  const total = subtotal + shipping;
+  const awayFromFree = freeShippingAbove - subtotal;
   const set = (key: keyof AddressDraft) => (value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
@@ -250,10 +264,31 @@ export function CheckoutForm({ addresses = [] }: { addresses?: Address[] }) {
             </li>
           ))}
         </ul>
-        <p className="mt-6 flex justify-between text-base font-semibold">
-          <span>Subtotal</span>
-          <span>{formatCurrency(subtotal)}</span>
-        </p>
+        <dl className="mt-6 flex flex-col gap-2 border-t border-border-subtle pt-4 text-sm">
+          <div className="flex justify-between">
+            <dt>Subtotal</dt>
+            <dd>{formatCurrency(subtotal)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Shipping</dt>
+            <dd>
+              {shipping === 0 ? (
+                <span className="text-accent-ink">Free</span>
+              ) : (
+                formatCurrency(shipping)
+              )}
+            </dd>
+          </div>
+          <div className="flex justify-between border-t border-border-subtle pt-2 text-base font-semibold">
+            <dt>Total</dt>
+            <dd>{formatCurrency(total)}</dd>
+          </div>
+        </dl>
+        {shipping > 0 && awayFromFree > 0 ? (
+          <p className="mt-3 text-xs text-ink-muted">
+            Add {formatCurrency(awayFromFree)} more for free shipping.
+          </p>
+        ) : null}
         {error ? (
           <p className="mt-4 text-sm text-red-700" role="alert">
             {error}
