@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { EXCHANGE_WINDOW_DAYS } from '@/lib/settings';
-import type { CustomerOrderDetail, OrderShipment } from '@/lib/types';
+import type {
+  CustomerOrderDetail,
+  OrderShipment,
+  ShopSettings,
+} from '@/lib/types';
 
 /** The journey a parcel takes, in order. Cancelled sits outside it. */
 const STAGES = [
@@ -28,7 +32,13 @@ export default async function OrderDetailPage({
   }
 
   const cancelled = order.status === 'cancelled';
-  const exchange = exchangeWindow(order);
+  const settings = await publicFetch<ShopSettings>('/store/settings').catch(
+    () => null,
+  );
+  const exchange = exchangeWindow(
+    order,
+    settings?.exchangePolicy?.windowDays ?? EXCHANGE_WINDOW_DAYS,
+  );
   const reached = STAGES.findIndex((stage) => stage.key === order.status);
 
   return (
@@ -156,7 +166,8 @@ export default async function OrderDetailPage({
  */
 function exchangeWindow(
   order: CustomerOrderDetail,
-): { closesAt: string; daysLeft: number } | null {
+  windowDays: number,
+): { closesAt: string; daysLeft: number; windowDays: number } | null {
   if (order.status !== 'delivered') {
     return null;
   }
@@ -170,9 +181,10 @@ function exchangeWindow(
   }
 
   const closesAt = new Date(deliveredAt);
-  closesAt.setDate(closesAt.getDate() + EXCHANGE_WINDOW_DAYS);
+  closesAt.setDate(closesAt.getDate() + windowDays);
 
   return {
+    windowDays,
     closesAt: closesAt.toISOString(),
     daysLeft: Math.ceil(
       (closesAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000),
@@ -183,9 +195,11 @@ function exchangeWindow(
 function ExchangeWindow({
   closesAt,
   daysLeft,
+  windowDays,
 }: {
   closesAt: string;
   daysLeft: number;
+  windowDays: number;
 }) {
   const open = daysLeft > 0;
 
@@ -205,7 +219,7 @@ function ExchangeWindow({
           </>
         ) : (
           <>
-            The {EXCHANGE_WINDOW_DAYS}-day exchange window closed on{' '}
+            The {windowDays}-day exchange window closed on{' '}
             {formatDate(closesAt)}.
           </>
         )}

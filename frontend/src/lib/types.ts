@@ -81,6 +81,7 @@ export interface ShopSettings {
   announcementEnabled: boolean;
   announcement: string | null;
   banner: ShopBanner;
+  exchangePolicy: ExchangePolicy;
 }
 
 export interface CustomerProfile {
@@ -132,6 +133,17 @@ export interface CustomerOrder {
   total: string;
   placedAt: string;
   items: { productName: string; qty: number; lineTotal: string }[];
+}
+
+export interface ExchangePolicy {
+  windowDays: number;
+  intro: string;
+  covered: string;
+  notCovered: string[];
+  replacement: string;
+  video: string;
+  howTo: string[];
+  keepIntact: string;
 }
 
 export interface OrderShipment {
