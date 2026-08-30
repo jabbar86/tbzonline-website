@@ -34,10 +34,11 @@ export default async function PaymentReturnPage({
       <Shell title="We could not check that payment">
         <p className="text-sm text-ink-muted">{result.error}</p>
         <p className="mt-3 text-sm text-ink-muted">
-          If money left your account it will still be recorded — open your
-          orders in a moment to confirm.
+          This says nothing about the payment itself. If money left your
+          account it is still recorded against order {order} — try again, or
+          open your orders in a moment.
         </p>
-        <Actions />
+        <Actions retryOrder={order} />
       </Shell>
     );
   }

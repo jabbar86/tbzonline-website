@@ -73,6 +73,12 @@ export async function placeOrder(
   }
 }
 
+export interface PaymentCheckError {
+  error: string;
+  /** True when retrying is likely to help, i.e. the API was unreachable. */
+  retryable?: boolean;
+}
+
 export interface OrderPaymentState {
   orderNumber: string;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
@@ -87,18 +93,23 @@ export interface OrderPaymentState {
  */
 export async function refreshOrderPayment(
   orderNumber: string,
-): Promise<OrderPaymentState | { error: string }> {
+): Promise<OrderPaymentState | PaymentCheckError> {
   try {
     return await apiFetch<OrderPaymentState>(
       `/store/orders/${encodeURIComponent(orderNumber)}/reconcile`,
       { method: 'POST' },
     );
   } catch (error) {
+    if (error instanceof ApiError) {
+      return { error: error.message };
+    }
+
+    // A non-ApiError here is the fetch itself failing — the API is
+    // unreachable. Say so, because "could not check" reads like the payment
+    // is in doubt when actually nothing about it has been read yet.
     return {
-      error:
-        error instanceof ApiError
-          ? error.message
-          : 'Could not check the payment status.',
+      error: 'We could not reach the store to confirm this payment.',
+      retryable: true,
     };
   }
 }
