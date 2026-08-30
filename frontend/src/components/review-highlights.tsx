@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Star } from 'lucide-react';
 import { Reveal } from '@/components/reveal';
+import { Stars } from '@/components/stars';
 import type { ReviewHighlight } from '@/lib/types';
 
 /**
@@ -59,27 +59,5 @@ export function ReviewHighlights({ reviews }: { reviews: ReviewHighlight[] }) {
         </ul>
       </div>
     </section>
-  );
-}
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span
-      className="flex gap-0.5"
-      aria-label={`${rating} out of 5 stars`}
-      role="img"
-    >
-      {[1, 2, 3, 4, 5].map((value) => (
-        <Star
-          key={value}
-          aria-hidden
-          className={`size-3.5 ${
-            value <= rating
-              ? 'fill-accent text-accent'
-              : 'fill-transparent text-border-subtle'
-          }`}
-        />
-      ))}
-    </span>
   );
 }

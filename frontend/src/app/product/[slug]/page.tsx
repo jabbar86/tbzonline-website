@@ -7,6 +7,7 @@ import type { ProductDetail, ProductReview } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { ProductImage } from './product-image';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
+import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
 
 export default async function ProductPage({
@@ -82,9 +83,12 @@ export default async function ProductPage({
             <ul className="mt-4 flex flex-col gap-4">
               {reviews.rows.map((review) => (
                 <li key={review.id} className="border-t border-border-subtle pt-4">
-                  <p className="text-sm font-semibold">
-                    {review.customerName} · {review.rating}/5
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Stars rating={review.rating} />
+                    <p className="text-sm font-semibold">
+                      {review.customerName}
+                    </p>
+                  </div>
                   {review.body ? (
                     <p className="mt-1 text-sm text-ink-muted">{review.body}</p>
                   ) : null}

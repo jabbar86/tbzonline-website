@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { StarRatingInput } from '@/components/star-rating-input';
 import {
   submitReview,
   type ReviewEligibility,
@@ -48,21 +49,7 @@ export function ReviewForm({
 
   return (
     <form action={formAction} className="mt-4 flex flex-col gap-3">
-      <label className="flex flex-col gap-1.5 text-sm">
-        Rating
-        <select
-          name="rating"
-          required
-          defaultValue="5"
-          className="h-11 w-28 border border-border-subtle bg-white px-3 text-sm"
-        >
-          {[5, 4, 3, 2, 1].map((value) => (
-            <option key={value} value={value}>
-              {value} / 5
-            </option>
-          ))}
-        </select>
-      </label>
+      <StarRatingInput />
       <label className="flex flex-col gap-1.5 text-sm">
         Comment
         <textarea
