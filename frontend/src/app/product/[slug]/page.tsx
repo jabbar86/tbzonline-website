@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { ApiError, publicFetch } from '@/lib/api';
+import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
 import { SESSION_COOKIE } from '@/lib/session';
 import type { ProductDetail, ProductReview } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
+import { WishlistButton } from './wishlist-button';
 import { ProductImage } from './product-image';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { Stars } from '@/components/stars';
@@ -24,6 +25,16 @@ export default async function ProductPage({
   }
 
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
+
+  // Only asked for when it can be answered; a signed-out visitor gets the
+  // sign-in prompt instead and no wasted request.
+  const wishlist = signedIn
+    ? await apiFetch<{ rows: { productId: string }[] }>(
+        '/store/wishlist',
+        { method: 'GET' },
+        { authRedirect: false },
+      ).catch(() => ({ rows: [] as { productId: string }[] }))
+    : { rows: [] as { productId: string }[] };
 
   const reviews = await publicFetch<{ rows: ProductReview[] }>(
     `/store/products/${slug}/reviews`,
@@ -53,6 +64,15 @@ export default async function ProductPage({
           </p>
         ) : null}
         <AddToCart product={product} />
+
+        <WishlistButton
+          productId={product.id}
+          slug={product.slug}
+          signedIn={signedIn}
+          initiallyWishlisted={wishlist.rows.some(
+            (row) => row.productId === product.id,
+          )}
+        />
         <dl className="grid grid-cols-2 gap-3 text-sm text-ink-soft">
           <div>
             <dt className="text-xs tracking-wide text-ink-muted uppercase">SKU</dt>

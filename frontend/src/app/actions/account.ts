@@ -93,3 +93,41 @@ export async function removeWishlistItem(productId: string) {
   await apiFetch(`/store/wishlist/${productId}`, { method: 'DELETE' });
   revalidatePath('/account/wishlist');
 }
+
+export interface WishlistToggle {
+  wishlisted: boolean;
+  error?: string;
+}
+
+/**
+ * Adds or removes in one call and reports the resulting state.
+ *
+ * Never redirects: this runs from a public product page, where a stale cookie
+ * must not bounce a browsing visitor to the login screen.
+ */
+export async function toggleWishlist(
+  productId: string,
+  wishlisted: boolean,
+): Promise<WishlistToggle> {
+  try {
+    if (wishlisted) {
+      await apiFetch(
+        `/store/wishlist/${productId}`,
+        { method: 'DELETE' },
+        { authRedirect: false },
+      );
+    } else {
+      await apiFetch(
+        '/store/wishlist',
+        { method: 'POST', body: JSON.stringify({ productId }) },
+        { authRedirect: false },
+      );
+    }
+
+    revalidatePath('/account/wishlist');
+    return { wishlisted: !wishlisted };
+  } catch {
+    // Leave the button showing what is actually true on the server.
+    return { wishlisted, error: 'Could not update your wishlist.' };
+  }
+}

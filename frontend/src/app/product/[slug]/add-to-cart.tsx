@@ -25,19 +25,22 @@ export function AddToCart({ product }: { product: ProductDetail }) {
   // The merchant's own low-stock threshold, so "selling fast" means the same
   // thing here as it does in the admin's alerts.
   const lowAt = product.lowStockThreshold > 0 ? product.lowStockThreshold : 5;
-  const lowSizes = useMemo(
-    () =>
-      variants
-        .filter(
-          (variant) =>
-            variant.size && variant.stockQty > 0 && variant.stockQty < lowAt,
-        )
-        .map((variant) => ({
-          size: variant.size as string,
-          qty: variant.stockQty,
-        })),
-    [variants, lowAt],
-  );
+  const lowSizes = useMemo(() => {
+    // A size can exist in more than one colour, so walk unique sizes and take
+    // the variant the cart would actually pick. Mapping every variant listed
+    // the same size once per colour.
+    const rows: { size: string; qty: number }[] = [];
+
+    for (const size of uniqueSizes(variants)) {
+      const chosen = pickVariant(variants, size);
+
+      if (chosen && chosen.stockQty > 0 && chosen.stockQty < lowAt) {
+        rows.push({ size, qty: chosen.stockQty });
+      }
+    }
+
+    return rows;
+  }, [variants, lowAt]);
 
   const [size, setSize] = useState(() =>
     inStockSizes.length === 1 ? inStockSizes[0] : '',
