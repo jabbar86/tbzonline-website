@@ -126,3 +126,20 @@ label:has(input:not(:disabled)) {
 label:has(input:disabled) {
   cursor: not-allowed;
 }
+
+/* --- Loading ---------------------------------------------------------------
+ * Skeletons stand in for content while a route's data is still on the way.
+ * The pulse is disabled by the reduced-motion block above; the block itself
+ * stays visible, so the layout still holds its shape.
+ */
+.skeleton {
+  background: var(--color-surface-warm);
+  border-radius: 2px;
+  animation: tbz-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tbz-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
