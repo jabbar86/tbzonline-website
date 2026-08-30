@@ -22,6 +22,19 @@ export function AddToCart({ product }: { product: ProductDetail }) {
   const sizeOptions = useMemo(() => displaySizes(allSizes), [allSizes]);
   const colour = variants.find((row) => row.color)?.color ?? null;
 
+  // The merchant's own low-stock threshold, so "selling fast" means the same
+  // thing here as it does in the admin's alerts.
+  const lowAt = product.lowStockThreshold > 0 ? product.lowStockThreshold : 5;
+  const lowSizes = useMemo(
+    () =>
+      uniqueSizes(
+        variants.filter(
+          (variant) => variant.stockQty > 0 && variant.stockQty < lowAt,
+        ),
+      ),
+    [variants, lowAt],
+  );
+
   const [size, setSize] = useState(() =>
     inStockSizes.length === 1 ? inStockSizes[0] : '',
   );
@@ -30,6 +43,9 @@ export function AddToCart({ product }: { product: ProductDetail }) {
   const variant = pickVariant(variants, size);
   const needsSize = allSizes.length > 0;
   const soldOut = needsSize && inStockSizes.length === 0;
+  const selectedLow = Boolean(
+    size && variant && variant.stockQty > 0 && variant.stockQty < lowAt,
+  );
   // A variant must exist AND have stock: picking the first match regardless
   // is what let an empty size reach the bag.
   const canAdd = soldOut
@@ -78,6 +94,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
             {sizeOptions.map((option) => {
               const available = inStockSizes.some((item) => same(item, option));
               const selected = same(size, option);
+              const low = lowSizes.some((item) => same(item, option));
 
               return (
                 <label
@@ -106,6 +123,12 @@ export function AddToCart({ product }: { product: ProductDetail }) {
                     className="sr-only"
                   />
                   <span>{option}</span>
+                  {low && !selected ? (
+                    <span
+                      aria-hidden
+                      className="absolute -top-1 -right-1 size-2 rounded-full bg-accent-ink"
+                    />
+                  ) : null}
                   {!available ? (
                     <span
                       aria-hidden
@@ -119,6 +142,14 @@ export function AddToCart({ product }: { product: ProductDetail }) {
           {soldOut ? (
             <p className="mt-2 text-xs text-ink-muted">
               Every size is out of stock at the moment.
+            </p>
+          ) : selectedLow ? (
+            <p className="mt-2 text-xs font-semibold text-accent-ink">
+              Selling fast — only {variant?.stockQty} left in {size}.
+            </p>
+          ) : lowSizes.length > 0 && !size ? (
+            <p className="mt-2 text-xs font-semibold text-accent-ink">
+              Selling fast in {lowSizes.join(', ')}.
             </p>
           ) : inStockSizes.length > 1 && !size ? (
             <p className="mt-2 text-xs text-ink-muted">Select a size</p>

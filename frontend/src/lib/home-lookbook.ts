@@ -42,6 +42,7 @@ function look(
     stockQty: 1,
     // Editorial lookbook tiles, not catalogue rows — never badge them sold out.
     trackInventory: false,
+    lowStockThreshold: 0,
     isFeatured: false,
     category: null,
     thumbnail,

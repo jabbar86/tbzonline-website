@@ -22,6 +22,7 @@ export interface ProductCard {
   sku: string;
   stockQty: number;
   trackInventory: boolean;
+  lowStockThreshold: number;
   isFeatured: boolean;
   category: { id: string; name: string; slug: string } | null;
   thumbnail: string | null;
