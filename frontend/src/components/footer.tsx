@@ -3,7 +3,13 @@ import { BrandLogo } from '@/components/brand-logo';
 import { STORE_ADDRESS, whatsappChatUrl } from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
 
-export function Footer({ settings }: { settings?: ShopSettings | null }) {
+export function Footer({
+  settings,
+  signedIn = false,
+}: {
+  settings?: ShopSettings | null;
+  signedIn?: boolean;
+}) {
   const email = settings?.contactEmail ?? 'hello@tbzonline.com';
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
   const address = settings?.address ?? STORE_ADDRESS;
@@ -50,14 +56,10 @@ export function Footer({ settings }: { settings?: ShopSettings | null }) {
             Help
           </h3>
           <ul className="flex flex-col gap-2 text-sm text-white/70">
+            {/* Ordered by what someone in the footer is usually after: a
+                parcel first, then the terms, then a person. */}
             <li>
               <Link href="/account/orders">Track order</Link>
-            </li>
-            <li>
-              <Link href="/account">My account</Link>
-            </li>
-            <li>
-              <Link href="/about">About us</Link>
             </li>
             <li>
               <Link href="/exchange-policy">Exchange policy</Link>
@@ -66,7 +68,16 @@ export function Footer({ settings }: { settings?: ShopSettings | null }) {
               <Link href="/contact">Contact us</Link>
             </li>
             <li>
-              <Link href="/login">Sign in</Link>
+              <Link href="/about">About us</Link>
+            </li>
+            <li>
+              {/* Offering "Sign in" to someone already signed in reads as a
+                  failure to recognise them. */}
+              {signedIn ? (
+                <Link href="/account">My account</Link>
+              ) : (
+                <Link href="/login">Sign in</Link>
+              )}
             </li>
           </ul>
         </div>

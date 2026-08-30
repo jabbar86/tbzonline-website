@@ -1,16 +1,22 @@
 import type { ReactNode } from 'react';
 import { Footer } from './footer';
+import { RouteProgress } from './route-progress';
 import { Navbar } from './navbar';
+import { cookies } from 'next/headers';
+import { SESSION_COOKIE } from '@/lib/session';
 import { getNotifications } from '@/app/actions/notifications';
 import { getShopSettings, whatsappChatUrl } from '@/lib/settings';
 
 export async function StoreShell({ children }: { children: ReactNode }) {
   // Both resolve to nothing for a signed-out visitor, so the header renders
   // the same either way.
-  const [settings, notifications] = await Promise.all([
+  const [settings, notifications, jar] = await Promise.all([
     getShopSettings(),
     getNotifications(),
+    cookies(),
   ]);
+
+  const signedIn = Boolean(jar.get(SESSION_COOKIE)?.value);
 
   const announcementOn = settings?.announcementEnabled !== false;
   const announcement =
@@ -20,6 +26,7 @@ export async function StoreShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <RouteProgress />
       {announcementOn ? (
         <div className="flex h-9 items-center justify-center bg-ink px-4 text-[10px] tracking-wide text-white/80 sm:h-10 sm:justify-between sm:px-5 sm:text-[11px] md:px-8">
           <span className="truncate">{announcement}</span>
@@ -36,7 +43,7 @@ export async function StoreShell({ children }: { children: ReactNode }) {
       ) : null}
       <Navbar unread={notifications.unread} />
       <div className="flex-1">{children}</div>
-      <Footer settings={settings} />
+      <Footer settings={settings} signedIn={signedIn} />
     </div>
   );
 }
