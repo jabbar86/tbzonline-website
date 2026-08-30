@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { RefreshCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { CategoryCircles } from '@/components/category-circles';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
@@ -23,7 +23,6 @@ import type {
 const TRUST = [
   { title: 'Free Shipping', text: 'On orders above ₹1999', icon: Truck },
   { title: 'Premium Quality', text: 'Finest fabrics & stitching', icon: Sparkles },
-  { title: 'Easy Returns', text: 'Hassle free returns', icon: RefreshCcw },
   { title: 'Secure Payments', text: '100% secure transactions', icon: ShieldCheck },
 ];
 
@@ -88,7 +87,7 @@ export default async function HomePage() {
       <CategoryCircles categories={categories.rows} />
 
       <section className="border-y border-border-subtle bg-canvas">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
           {TRUST.map((item) => (
             <div key={item.title} className="flex items-start gap-3">
               <item.icon className="mt-0.5 size-5 text-accent-ink" />
