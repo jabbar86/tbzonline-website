@@ -2,16 +2,22 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { submitReview, type ReviewState } from '@/app/actions/reviews';
+import {
+  submitReview,
+  type ReviewEligibility,
+  type ReviewState,
+} from '@/app/actions/reviews';
 
 const initial: ReviewState = {};
 
 export function ReviewForm({
   slug,
   signedIn,
+  eligibility,
 }: {
   slug: string;
   signedIn: boolean;
+  eligibility: ReviewEligibility | null;
 }) {
   const action = submitReview.bind(null, slug);
   const [state, formAction, pending] = useActionState(action, initial);
@@ -29,6 +35,18 @@ export function ReviewForm({
 
   if (state.message) {
     return <p className="mt-4 text-sm text-ink-soft">{state.message}</p>;
+  }
+
+  // Only buyers who have taken delivery may review. The API enforces this too;
+  // saying so up front just avoids a rejected form.
+  if (eligibility && !eligibility.canReview) {
+    return (
+      <p className="mt-4 text-sm text-ink-muted">
+        {eligibility.reason === 'already_reviewed'
+          ? 'You have already reviewed this product.'
+          : 'You can review this once an order containing it has been delivered.'}
+      </p>
+    );
   }
 
   return (

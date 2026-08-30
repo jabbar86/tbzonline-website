@@ -6,6 +6,7 @@ import { SESSION_COOKIE } from '@/lib/session';
 import type { ProductDetail, ProductReview } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { ProductImage } from './product-image';
+import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { ReviewForm } from './review-form';
 
 export default async function ProductPage({
@@ -20,6 +21,8 @@ export default async function ProductPage({
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
+
+  const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 
   const reviews = await publicFetch<{ rows: ProductReview[] }>(
     `/store/products/${slug}/reviews`,
@@ -68,7 +71,8 @@ export default async function ProductPage({
           <h2 className="font-display text-2xl">Reviews</h2>
           <ReviewForm
             slug={product.slug}
-            signedIn={Boolean((await cookies()).get(SESSION_COOKIE)?.value)}
+            signedIn={signedIn}
+            eligibility={signedIn ? await fetchReviewEligibility(slug) : null}
           />
           {reviews.rows.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">

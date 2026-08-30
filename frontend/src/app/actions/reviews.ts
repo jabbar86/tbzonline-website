@@ -5,6 +5,29 @@ import { ApiError, apiFetch } from '@/lib/api';
 
 export type ReviewState = { error?: string; message?: string };
 
+export type ReviewEligibility =
+  | { canReview: true; reason: 'ok' }
+  | { canReview: false; reason: 'already_reviewed' | 'not_delivered' };
+
+/**
+ * Asks the API whether this customer may review the product, so the page can
+ * say why not instead of failing on submit. Never redirects: this runs on a
+ * public product page where a stale cookie must not bounce the visitor.
+ */
+export async function fetchReviewEligibility(
+  slug: string,
+): Promise<ReviewEligibility | null> {
+  try {
+    return await apiFetch<ReviewEligibility>(
+      `/store/products/${slug}/review-eligibility`,
+      { method: 'GET' },
+      { authRedirect: false },
+    );
+  } catch {
+    return null;
+  }
+}
+
 export async function submitReview(
   slug: string,
   _prev: ReviewState,
