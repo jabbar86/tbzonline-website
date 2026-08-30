@@ -84,3 +84,45 @@ body {
     animation: none;
   }
 }
+
+/* --- Interaction ----------------------------------------------------------
+ * Tailwind v4 dropped `cursor: pointer` from its button reset, so <button>
+ * showed an arrow while <a> showed a hand — the same click, two different
+ * cursors, depending on which element happened to be used. Restored here for
+ * everything that is actually clickable, rather than patched per component.
+ */
+
+button:not(:disabled),
+summary,
+label[for],
+select:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="submit"]:not(:disabled),
+input[type="reset"]:not(:disabled),
+input[type="button"]:not(:disabled),
+input[type="file"]:not(:disabled),
+input[type="color"]:not(:disabled),
+input[type="range"]:not(:disabled) {
+  cursor: pointer;
+}
+
+/* A disabled control should say so, not silently ignore the click. */
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* A label wrapping its own control is the click target too. */
+label:has(input:not(:disabled)) {
+  cursor: pointer;
+}
+
+label:has(input:disabled) {
+  cursor: not-allowed;
+}
