@@ -1,0 +1,127 @@
+import Link from 'next/link';
+import { refreshOrderPayment } from '@/app/actions/checkout';
+import { ClearBagOnPaid } from './clear-bag';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Where Cashfree sends the customer back to. The status is re-read from
+ * Cashfree here rather than taken from the query string, which the customer
+ * controls and could simply edit.
+ */
+export default async function PaymentReturnPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ order?: string }>;
+}) {
+  const { order } = await searchParams;
+
+  if (!order) {
+    return (
+      <Shell title="We could not find that order">
+        <p className="text-sm text-ink-muted">
+          The link was missing an order reference.
+        </p>
+        <Actions />
+      </Shell>
+    );
+  }
+
+  const result = await refreshOrderPayment(order);
+
+  if ('error' in result) {
+    return (
+      <Shell title="We could not check that payment">
+        <p className="text-sm text-ink-muted">{result.error}</p>
+        <p className="mt-3 text-sm text-ink-muted">
+          If money left your account it will still be recorded — open your
+          orders in a moment to confirm.
+        </p>
+        <Actions />
+      </Shell>
+    );
+  }
+
+  if (result.paymentStatus === 'paid') {
+    return (
+      <Shell title="Payment received">
+        <ClearBagOnPaid />
+        <p className="text-sm text-ink-muted">
+          Order {result.orderNumber} is confirmed and moving to dispatch.
+        </p>
+        <Actions />
+      </Shell>
+    );
+  }
+
+  if (result.paymentStatus === 'pending') {
+    return (
+      <Shell title="Payment not completed yet">
+        <p className="text-sm text-ink-muted">
+          Order {result.orderNumber} is still waiting on payment. If you have
+          just paid, refresh this page in a few seconds — banks sometimes take a
+          moment to confirm.
+        </p>
+        <p className="mt-3 text-sm text-ink-muted">
+          Your items stay reserved for 10 minutes from checkout. After that the
+          order is released and you can order again.
+        </p>
+        <Actions retryOrder={result.orderNumber} />
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell title="Payment did not go through">
+      <p className="text-sm text-ink-muted">
+        Order {result.orderNumber} was not paid, so nothing has been charged and
+        the items are back in stock. Your bag is still here if you want to try
+        again.
+      </p>
+      <Actions />
+    </Shell>
+  );
+}
+
+function Shell({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-16 sm:px-5">
+      <h1 className="font-display text-3xl sm:text-4xl">{title}</h1>
+      <div className="mt-4">{children}</div>
+    </main>
+  );
+}
+
+function Actions({ retryOrder }: { retryOrder?: string }) {
+  return (
+    <div className="mt-8 flex flex-wrap gap-3">
+      <Link
+        href="/account/orders"
+        className="inline-flex h-11 items-center bg-ink px-5 text-xs tracking-widest text-white uppercase"
+      >
+        View orders
+      </Link>
+      {retryOrder ? (
+        <Link
+          href={`/checkout/return?order=${encodeURIComponent(retryOrder)}`}
+          className="inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
+        >
+          Check again
+        </Link>
+      ) : (
+        <Link
+          href="/shop"
+          className="inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
+        >
+          Continue shopping
+        </Link>
+      )}
+    </div>
+  );
+}

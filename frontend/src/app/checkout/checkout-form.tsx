@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { placeOrder } from '@/app/actions/checkout';
+import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
 import { useCart, writeCart } from '@/lib/cart';
 
@@ -11,6 +12,7 @@ export function CheckoutForm() {
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string }>();
   const [pending, setPending] = useState(false);
+  const [method, setMethod] = useState<PaymentMethod>('online');
 
   if (done) {
     return (
@@ -49,11 +51,21 @@ export function CheckoutForm() {
         setPending(true);
         setError(undefined);
         const result = await placeOrder(items, new FormData(event.currentTarget));
-        setPending(false);
         if (result.error) {
+          setPending(false);
           setError(result.error);
           return;
         }
+
+        if (result.paymentUrl) {
+          // The bag is deliberately left alone until payment is confirmed on
+          // the return page: an abandoned payment releases the stock, and the
+          // customer should still have their items to retry with.
+          window.location.href = result.paymentUrl;
+          return;
+        }
+
+        setPending(false);
         writeCart([]);
         setDone({ orderNumber: result.orderNumber ?? 'Your order' });
       }}
@@ -76,9 +88,22 @@ export function CheckoutForm() {
 
       <aside className="h-fit border border-border-subtle bg-white p-6">
         <h2 className="font-display text-2xl">Payment</h2>
-        <p className="mt-2 text-sm text-ink-muted">
-          Cash on delivery. Pay when the order arrives.
-        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          <PaymentChoice
+            value="online"
+            checked={method === 'online'}
+            onSelect={setMethod}
+            title="Pay online"
+            hint="UPI, cards and netbanking via Cashfree. Your items are held for 10 minutes."
+          />
+          <PaymentChoice
+            value="cod"
+            checked={method === 'cod'}
+            onSelect={setMethod}
+            title="Cash on delivery"
+            hint="Pay when the order arrives."
+          />
+        </div>
         <ul className="mt-6 flex flex-col gap-3 text-sm">
           {items.map((item) => (
             <li key={`${item.productId}-${item.variantId}`} className="flex justify-between gap-3">
@@ -103,10 +128,51 @@ export function CheckoutForm() {
           disabled={pending}
           className="mt-6 h-12 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
         >
-          {pending ? 'Placing order…' : 'Place COD order'}
+          {pending
+            ? method === 'online'
+              ? 'Taking you to payment…'
+              : 'Placing order…'
+            : method === 'online'
+              ? `Pay ${formatCurrency(subtotal)}`
+              : 'Place COD order'}
         </button>
       </aside>
     </form>
+  );
+}
+
+function PaymentChoice({
+  value,
+  checked,
+  onSelect,
+  title,
+  hint,
+}: {
+  value: PaymentMethod;
+  checked: boolean;
+  onSelect: (value: PaymentMethod) => void;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer gap-3 border p-3 ${
+        checked ? 'border-ink bg-ink/[0.03]' : 'border-border-subtle'
+      }`}
+    >
+      <input
+        type="radio"
+        name="paymentMethod"
+        value={value}
+        checked={checked}
+        onChange={() => onSelect(value)}
+        className="mt-1"
+      />
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="text-xs text-ink-muted">{hint}</span>
+      </span>
+    </label>
   );
 }
 

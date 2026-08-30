@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { Mail, Phone } from 'lucide-react';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { publicFetch } from '@/lib/api';
-import { STORE_ADDRESS } from '@/lib/settings';
+import { STORE_ADDRESS, whatsappChatUrl } from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
 import { ContactForm } from './contact-form';
 
@@ -25,6 +25,7 @@ export default async function ContactPage() {
   const email = settings?.contactEmail ?? FALLBACK.email;
   const phone = settings?.contactPhone ?? FALLBACK.phone;
   const storeAddress = settings?.address ?? FALLBACK.storeAddress;
+  const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-14">
@@ -54,6 +55,17 @@ export default async function ContactPage() {
               <Phone className="mt-0.5 size-4 shrink-0 text-ink" />
               <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-ink">
                 {phone}
+              </a>
+            </li>
+            <li className="flex items-start gap-3">
+              <MessageCircle className="mt-0.5 size-4 shrink-0 text-ink" />
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-ink"
+              >
+                WhatsApp
               </a>
             </li>
             <li className="flex items-start gap-3">

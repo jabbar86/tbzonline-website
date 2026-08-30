@@ -3,10 +3,26 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import type { CartItem } from '@/lib/types';
 
+export type PaymentMethod = 'cod' | 'online';
+
 export interface CheckoutState {
   error?: string;
   orderId?: string;
   orderNumber?: string;
+  /** Present only for online orders: where to send the customer to pay. */
+  paymentUrl?: string;
+  /** ISO timestamp the link stops being payable. */
+  expiresAt?: string;
+}
+
+interface CheckoutResponse {
+  id: string;
+  orderNumber: string;
+  payment?: {
+    method: string;
+    linkUrl: string;
+    expiresAt: string;
+  };
 }
 
 export async function placeOrder(
@@ -17,36 +33,72 @@ export async function placeOrder(
     return { error: 'Your bag is empty.' };
   }
 
-  try {
-    const order = await apiFetch<{ id: string; orderNumber: string }>(
-      '/store/checkout',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          items: items.map((item) => ({
-            productId: item.productId,
-            variantId: item.variantId,
-            qty: item.qty,
-          })),
-          shippingAddress: {
-            fullName: String(formData.get('fullName') ?? '').trim(),
-            phone: String(formData.get('phone') ?? '').trim(),
-            line1: String(formData.get('line1') ?? '').trim(),
-            line2: String(formData.get('line2') ?? '').trim(),
-            city: String(formData.get('city') ?? '').trim(),
-            state: String(formData.get('state') ?? '').trim(),
-            pincode: String(formData.get('pincode') ?? '').trim(),
-            country: 'India',
-          },
-          saveAddress: formData.get('saveAddress') === 'on',
-        }),
-      },
-    );
+  const paymentMethod: PaymentMethod =
+    formData.get('paymentMethod') === 'cod' ? 'cod' : 'online';
 
-    return { orderId: order.id, orderNumber: order.orderNumber };
+  try {
+    const order = await apiFetch<CheckoutResponse>('/store/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        paymentMethod,
+        items: items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          qty: item.qty,
+        })),
+        shippingAddress: {
+          fullName: String(formData.get('fullName') ?? '').trim(),
+          phone: String(formData.get('phone') ?? '').trim(),
+          line1: String(formData.get('line1') ?? '').trim(),
+          line2: String(formData.get('line2') ?? '').trim(),
+          city: String(formData.get('city') ?? '').trim(),
+          state: String(formData.get('state') ?? '').trim(),
+          pincode: String(formData.get('pincode') ?? '').trim(),
+          country: 'India',
+        },
+        saveAddress: formData.get('saveAddress') === 'on',
+      }),
+    });
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentUrl: order.payment?.linkUrl,
+      expiresAt: order.payment?.expiresAt,
+    };
   } catch (error) {
     return {
       error: error instanceof ApiError ? error.message : 'Checkout failed.',
+    };
+  }
+}
+
+export interface OrderPaymentState {
+  orderNumber: string;
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+  status: string;
+  total: string;
+}
+
+/**
+ * Settles an order against Cashfree on demand. Called when the customer
+ * returns from the payment page, so the result does not wait on the webhook —
+ * which may not have arrived yet, or at all if they simply came back.
+ */
+export async function refreshOrderPayment(
+  orderNumber: string,
+): Promise<OrderPaymentState | { error: string }> {
+  try {
+    return await apiFetch<OrderPaymentState>(
+      `/store/orders/${encodeURIComponent(orderNumber)}/reconcile`,
+      { method: 'POST' },
+    );
+  } catch (error) {
+    return {
+      error:
+        error instanceof ApiError
+          ? error.message
+          : 'Could not check the payment status.',
     };
   }
 }

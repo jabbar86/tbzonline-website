@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand-logo';
-import { STORE_ADDRESS } from '@/lib/settings';
+import { STORE_ADDRESS, whatsappChatUrl } from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
 
 export function Footer({ settings }: { settings?: ShopSettings | null }) {
   const email = settings?.contactEmail ?? 'hello@tbzonline.com';
-  const whatsapp = settings?.whatsapp ?? settings?.contactPhone ?? '+91 12345 67890';
+  const whatsappHref = whatsappChatUrl(settings?.whatsapp);
   const address = settings?.address ?? STORE_ADDRESS;
-  const waDigits = whatsapp.replace(/\D/g, '');
   const storeName = settings?.storeName ?? 'TBZ Online';
 
   return (
@@ -24,7 +23,7 @@ export function Footer({ settings }: { settings?: ShopSettings | null }) {
           <SocialLinks
             instagramUrl={settings?.instagramUrl}
             facebookUrl={settings?.facebookUrl}
-            whatsapp={waDigits ? `https://wa.me/${waDigits}` : null}
+            whatsapp={whatsappHref}
           />
         </div>
         <div>
@@ -72,7 +71,16 @@ export function Footer({ settings }: { settings?: ShopSettings | null }) {
           <h3 className="mb-4 text-xs font-semibold tracking-[0.18em] uppercase">
             Contact
           </h3>
-          <p className="text-sm text-white/70">WhatsApp: {whatsapp}</p>
+          <p className="text-sm text-white/70">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white"
+            >
+              WhatsApp
+            </a>
+          </p>
           <p className="mt-2 text-sm text-white/70">{email}</p>
           <p className="mt-2 text-sm leading-relaxed text-white/70">{address}</p>
         </div>
