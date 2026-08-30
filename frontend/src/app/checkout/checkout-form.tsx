@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { placeOrder } from '@/app/actions/checkout';
+import { applyCoupon, placeOrder } from '@/app/actions/checkout';
 import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
 import { useCart, writeCart } from '@/lib/cart';
@@ -72,8 +72,16 @@ export function CheckoutForm({
 
   // Mirrors the server's rule exactly. The button used to promise the
   // subtotal while the order was charged subtotal + shipping.
+  const [coupon, setCoupon] = useState<{ code: string; discount: number }>();
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState<string>();
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+
+  // Free shipping is judged on the subtotal before any discount, so a code
+  // cannot quietly push an order under the threshold and add a fee.
   const shipping = subtotal >= freeShippingAbove ? 0 : shippingFee;
-  const total = subtotal + shipping;
+  const discount = Math.min(coupon?.discount ?? 0, subtotal);
+  const total = Math.max(0, subtotal - discount) + shipping;
   const awayFromFree = freeShippingAbove - subtotal;
   const set = (key: keyof AddressDraft) => (value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -264,11 +272,80 @@ export function CheckoutForm({
             </li>
           ))}
         </ul>
-        <dl className="mt-6 flex flex-col gap-2 border-t border-border-subtle pt-4 text-sm">
+        <div className="mt-6 border-t border-border-subtle pt-4">
+          {coupon ? (
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                Code <span className="font-semibold">{coupon.code}</span> applied
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoupon(undefined);
+                  setCouponInput('');
+                }}
+                className="text-xs tracking-wide text-accent-ink uppercase hover:underline"
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <input
+                  name="couponInput"
+                  value={couponInput}
+                  onChange={(event) => {
+                    setCouponInput(event.target.value);
+                    setCouponError(undefined);
+                  }}
+                  placeholder="Discount code"
+                  aria-label="Discount code"
+                  className="h-11 min-w-0 flex-1 border border-border-subtle bg-white px-3 text-sm uppercase"
+                />
+                <button
+                  type="button"
+                  disabled={checkingCoupon || couponInput.trim() === ''}
+                  onClick={async () => {
+                    setCheckingCoupon(true);
+                    setCouponError(undefined);
+                    const result = await applyCoupon(couponInput, subtotal);
+                    setCheckingCoupon(false);
+
+                    if (result.valid && result.code) {
+                      setCoupon({ code: result.code, discount: result.discount });
+                    } else {
+                      setCouponError(result.reason ?? 'That code is not valid.');
+                    }
+                  }}
+                  className="h-11 shrink-0 border border-ink px-4 text-xs font-semibold tracking-[0.14em] uppercase disabled:opacity-40"
+                >
+                  {checkingCoupon ? 'Checking…' : 'Apply'}
+                </button>
+              </div>
+              {couponError ? (
+                <p className="text-xs text-red-700" role="alert">
+                  {couponError}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        {/* Carries the applied code with the order; the server re-checks it. */}
+        <input type="hidden" name="couponCode" value={coupon?.code ?? ''} />
+
+        <dl className="mt-4 flex flex-col gap-2 border-t border-border-subtle pt-4 text-sm">
           <div className="flex justify-between">
             <dt>Subtotal</dt>
             <dd>{formatCurrency(subtotal)}</dd>
           </div>
+          {discount > 0 ? (
+            <div className="flex justify-between text-accent-ink">
+              <dt>Discount</dt>
+              <dd>−{formatCurrency(discount)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between">
             <dt>Shipping</dt>
             <dd>

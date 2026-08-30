@@ -57,6 +57,7 @@ export async function placeOrder(
           country: 'India',
         },
         saveAddress: formData.get('saveAddress') === 'on',
+        couponCode: String(formData.get('couponCode') ?? '').trim() || undefined,
       }),
     });
 
@@ -111,6 +112,40 @@ export async function refreshOrderPayment(
     return {
       error: 'We could not reach the store to confirm this payment.',
       retryable: true,
+    };
+  }
+}
+
+export interface CouponResult {
+  valid: boolean;
+  discount: number;
+  code: string | null;
+  reason: string | null;
+}
+
+/**
+ * Previews a code against the cart. Checkout re-checks it server side against
+ * its own subtotal, so this is a courtesy rather than the decision.
+ */
+export async function applyCoupon(
+  code: string,
+  subtotal: number,
+): Promise<CouponResult> {
+  try {
+    return await apiFetch<CouponResult>(
+      '/store/coupons/apply',
+      { method: 'POST', body: JSON.stringify({ code, subtotal }) },
+      { authRedirect: false },
+    );
+  } catch (error) {
+    return {
+      valid: false,
+      discount: 0,
+      code: null,
+      reason:
+        error instanceof ApiError
+          ? error.message
+          : 'Could not check that code.',
     };
   }
 }

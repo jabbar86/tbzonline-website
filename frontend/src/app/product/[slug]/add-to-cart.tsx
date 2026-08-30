@@ -1,14 +1,21 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { SizeGuideButton } from '@/components/size-guide-button';
 import { addToCart } from '@/lib/cart';
-import type { ProductDetail } from '@/lib/types';
+import type { ProductDetail, SizeChart } from '@/lib/types';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
 
 type Variant = ProductDetail['variants'][number];
 
-export function AddToCart({ product }: { product: ProductDetail }) {
+export function AddToCart({
+  product,
+  sizeChart,
+}: {
+  product: ProductDetail;
+  sizeChart: SizeChart;
+}) {
   const variants = useMemo(() => product.variants ?? [], [product.variants]);
 
   // Every size the product is made in, and the subset that can actually be
@@ -93,11 +100,21 @@ export function AddToCart({ product }: { product: ProductDetail }) {
       ) : null}
 
       {needsSize ? (
-        <fieldset>
-          <legend className="text-xs font-semibold tracking-wide uppercase">
-            Size
-          </legend>
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <p
+              id="product-size-label"
+              className="text-xs font-semibold tracking-wide uppercase"
+            >
+              Size
+            </p>
+            <SizeGuideButton chart={sizeChart} />
+          </div>
+          <div
+            className="mt-3 flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-labelledby="product-size-label"
+          >
             {sizeOptions.map((option) => {
               const available = inStockSizes.some((item) => same(item, option));
               const selected = same(size, option);
@@ -165,7 +182,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
           ) : inStockSizes.length > 1 && !size ? (
             <p className="mt-2 text-xs text-ink-muted">Select a size</p>
           ) : null}
-        </fieldset>
+        </div>
       ) : null}
 
       <button

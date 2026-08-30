@@ -85,6 +85,9 @@ export interface ShopSettings {
   announcement: string | null;
   banner: ShopBanner;
   exchangePolicy: ExchangePolicy;
+  faq: FaqSettings;
+  privacyPolicy: PrivacyPolicy;
+  sizeChart: SizeChart;
 }
 
 export interface CustomerProfile {
@@ -147,6 +150,45 @@ export interface ExchangePolicy {
   video: string;
   howTo: string[];
   keepIntact: string;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface FaqSettings {
+  items: FaqItem[];
+}
+
+export interface PrivacyPolicy {
+  intro: string;
+  collect: string;
+  use: string;
+  sharing: string[];
+  cookies: string;
+  rights: string;
+  retention: string;
+  contact: string;
+}
+
+export interface SizeChartRow {
+  id: string;
+  size: string;
+  bust: string;
+  waist: string;
+  hips: string;
+}
+
+export interface SizeChart {
+  intro: string;
+  measureBust: string;
+  measureWaist: string;
+  measureHips: string;
+  note: string;
+  unit: string;
+  rows: SizeChartRow[];
 }
 
 export interface ReviewHighlight {

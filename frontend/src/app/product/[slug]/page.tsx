@@ -2,8 +2,9 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
+import { resolveSizeChart } from '@/lib/size-chart';
 import { SESSION_COOKIE } from '@/lib/session';
-import type { ProductDetail, ProductReview } from '@/lib/types';
+import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
 import { ProductImage } from './product-image';
@@ -26,19 +27,23 @@ export default async function ProductPage({
 
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 
-  // Only asked for when it can be answered; a signed-out visitor gets the
-  // sign-in prompt instead and no wasted request.
-  const wishlist = signedIn
-    ? await apiFetch<{ rows: { productId: string }[] }>(
-        '/store/wishlist',
-        { method: 'GET' },
-        { authRedirect: false },
-      ).catch(() => ({ rows: [] as { productId: string }[] }))
-    : { rows: [] as { productId: string }[] };
+  const [wishlist, reviews, settings] = await Promise.all([
+    // Only asked for when it can be answered; a signed-out visitor gets the
+    // sign-in prompt instead and no wasted request.
+    signedIn
+      ? apiFetch<{ rows: { productId: string }[] }>(
+          '/store/wishlist',
+          { method: 'GET' },
+          { authRedirect: false },
+        ).catch(() => ({ rows: [] as { productId: string }[] }))
+      : Promise.resolve({ rows: [] as { productId: string }[] }),
+    publicFetch<{ rows: ProductReview[] }>(
+      `/store/products/${slug}/reviews`,
+    ).catch(() => ({ rows: [] as ProductReview[] })),
+    publicFetch<ShopSettings>('/store/settings').catch(() => null),
+  ]);
 
-  const reviews = await publicFetch<{ rows: ProductReview[] }>(
-    `/store/products/${slug}/reviews`,
-  ).catch(() => ({ rows: [] }));
+  const sizeChart = resolveSizeChart(settings?.sizeChart);
 
   const image =
     product.images?.find((row) => row.isThumbnail)?.url ??
@@ -63,7 +68,7 @@ export default async function ProductPage({
             {product.description}
           </p>
         ) : null}
-        <AddToCart product={product} />
+        <AddToCart product={product} sizeChart={sizeChart} />
 
         <WishlistButton
           productId={product.id}
