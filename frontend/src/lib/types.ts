@@ -170,6 +170,8 @@ export interface CustomerOrderDetail extends CustomerOrder {
   } | null;
   items: {
     id: string;
+    productId: string | null;
+    productSlug: string | null;
     productName: string;
     sku: string | null;
     size: string | null;

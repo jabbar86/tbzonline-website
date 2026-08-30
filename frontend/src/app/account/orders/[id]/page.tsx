@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
+import { ClearBagOnPaid } from './clear-bag';
 import { formatCurrency, formatDate } from '@/lib/format';
 import {
   EXCHANGE_WINDOW_DAYS,
@@ -24,8 +25,11 @@ const STAGES = [
 
 export default async function OrderDetailPage({
   params,
+  searchParams,
 }: PageProps<'/account/orders/[id]'>) {
   const { id } = await params;
+  const { paid } = await searchParams;
+  const justPaid = paid === '1';
 
   let order: CustomerOrderDetail;
   try {
@@ -52,6 +56,16 @@ export default async function OrderDetailPage({
         ← All orders
       </Link>
 
+      {justPaid ? (
+        <>
+          <ClearBagOnPaid />
+          <p className="mt-4 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft">
+            <strong>Payment received.</strong> Your order is confirmed and
+            moving to dispatch — everything about it is below.
+          </p>
+        </>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl">
@@ -69,6 +83,8 @@ export default async function OrderDetailPage({
       {order.shipments.length > 0 ? (
         <Tracking shipments={order.shipments} />
       ) : null}
+
+      {order.status === 'delivered' ? <ReviewInvite order={order} /> : null}
 
       {exchange ? (
         <ExchangeWindow
@@ -204,6 +220,43 @@ function exchangeWindow(
  * request yet — every case is reviewed by hand — so this hands off with as
  * much context prefilled as the link format allows.
  */
+/**
+ * Asked only once the order is delivered. Review requests land best a few days
+ * after the customer actually has the piece — and the API refuses a review
+ * from anyone who has not taken delivery, so inviting one earlier would just
+ * lead to a rejected form.
+ */
+function ReviewInvite({ order }: { order: CustomerOrderDetail }) {
+  const reviewable = order.items.filter((item) => item.productSlug);
+
+  if (reviewable.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mt-6 border border-border-subtle bg-canvas p-5">
+      <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
+        Your opinion
+      </p>
+      <p className="mt-2 text-sm text-ink-soft">
+        How was it? A short review helps the next customer decide.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {reviewable.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={`/product/${item.productSlug}#reviews`}
+              className="inline-flex h-10 items-center border border-border-subtle bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase hover:border-ink"
+            >
+              Review {item.productName}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function exchangeRequestUrl(
   order: CustomerOrderDetail,
   settings: ShopSettings | null,

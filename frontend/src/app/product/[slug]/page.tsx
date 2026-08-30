@@ -67,7 +67,7 @@ export default async function ProductPage({
           ) : null}
         </dl>
 
-        <section>
+        <section id="reviews" className="scroll-mt-24">
           <h2 className="font-display text-2xl">Reviews</h2>
           <ReviewForm
             slug={product.slug}

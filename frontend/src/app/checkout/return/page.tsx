@@ -1,6 +1,6 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { refreshOrderPayment } from '@/app/actions/checkout';
-import { ClearBagOnPaid } from './clear-bag';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,15 +44,10 @@ export default async function PaymentReturnPage({
   }
 
   if (result.paymentStatus === 'paid') {
-    return (
-      <Shell title="Payment received">
-        <ClearBagOnPaid />
-        <p className="text-sm text-ink-muted">
-          Order {result.orderNumber} is confirmed and moving to dispatch.
-        </p>
-        <Actions />
-      </Shell>
-    );
+    // Straight to the order itself rather than a dead-end confirmation: the
+    // order page already carries the items, address, status and tracking a
+    // customer wants next.
+    redirect(`/account/orders/${result.id}?paid=1`);
   }
 
   if (result.paymentStatus === 'pending') {

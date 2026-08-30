@@ -80,6 +80,7 @@ export interface PaymentCheckError {
 }
 
 export interface OrderPaymentState {
+  id: string;
   orderNumber: string;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
   status: string;
