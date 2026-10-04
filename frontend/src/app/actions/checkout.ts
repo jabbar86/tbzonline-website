@@ -86,6 +86,8 @@ export interface OrderPaymentState {
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
   status: string;
   total: string;
+  /** Set once a COD order's advance is paid; the balance stays cash. */
+  advancePaidAt?: string | null;
 }
 
 /**

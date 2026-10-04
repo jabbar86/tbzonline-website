@@ -43,7 +43,8 @@ export default async function PaymentReturnPage({
     );
   }
 
-  if (result.paymentStatus === 'paid') {
+  // A COD order is confirmed by its advance; the rest stays pending as cash.
+  if (result.paymentStatus === 'paid' || result.advancePaidAt) {
     // Straight to the order itself rather than a dead-end confirmation: the
     // order page already carries the items, address, status and tracking a
     // customer wants next.

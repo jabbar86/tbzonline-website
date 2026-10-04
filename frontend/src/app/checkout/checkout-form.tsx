@@ -46,10 +46,12 @@ export function CheckoutForm({
   addresses = [],
   shippingFee,
   freeShippingAbove,
+  codAdvance,
 }: {
   addresses?: Address[];
   shippingFee: number;
   freeShippingAbove: number;
+  codAdvance: number;
 }) {
   const { items, subtotal } = useCart();
   const [error, setError] = useState<string>();
@@ -83,6 +85,9 @@ export function CheckoutForm({
   const discount = Math.min(coupon?.discount ?? 0, subtotal);
   const total = Math.max(0, subtotal - discount) + shipping;
   const awayFromFree = freeShippingAbove - subtotal;
+  // COD is confirmed by a small online advance; the rest is paid in cash.
+  const advance = Math.min(codAdvance, total);
+  const cod = method === 'cod';
   const set = (key: keyof AddressDraft) => (value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
@@ -259,7 +264,7 @@ export function CheckoutForm({
             checked={method === 'cod'}
             onSelect={setMethod}
             title="Cash on delivery"
-            hint="Pay when the order arrives."
+            hint={`Pay ${formatCurrency(advance)} online now to confirm the order, and ${formatCurrency(total - advance)} in cash when it arrives.`}
           />
         </div>
         <ul className="mt-6 flex flex-col gap-3 text-sm">
@@ -360,6 +365,18 @@ export function CheckoutForm({
             <dt>Total</dt>
             <dd>{formatCurrency(total)}</dd>
           </div>
+          {cod ? (
+            <>
+              <div className="flex justify-between">
+                <dt>Pay now (advance)</dt>
+                <dd>{formatCurrency(advance)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Cash on delivery</dt>
+                <dd>{formatCurrency(total - advance)}</dd>
+              </div>
+            </>
+          ) : null}
         </dl>
         {shipping > 0 && awayFromFree > 0 ? (
           <p className="mt-3 text-xs text-ink-muted">
@@ -377,12 +394,10 @@ export function CheckoutForm({
           className="mt-6 h-12 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
         >
           {pending
-            ? method === 'online'
-              ? 'Taking you to payment…'
-              : 'Placing order…'
-            : method === 'online'
-              ? `Pay ${formatCurrency(subtotal)}`
-              : 'Place COD order'}
+            ? 'Taking you to payment…'
+            : cod
+              ? `Pay ${formatCurrency(advance)} & place COD order`
+              : `Pay ${formatCurrency(total)}`}
         </button>
       </aside>
     </form>

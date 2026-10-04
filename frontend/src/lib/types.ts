@@ -72,6 +72,8 @@ export interface ShopSettings {
   currency: string;
   freeShippingAbove: number;
   shippingFee: number;
+  /** Paid online up front on a COD order and deducted from the cash due. */
+  codAdvance?: number;
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;
@@ -137,6 +139,9 @@ export interface CustomerOrder {
   paymentStatus: string;
   paymentMethod: string | null;
   total: string;
+  /** COD only: paid online to confirm the order; the rest is cash. */
+  advanceAmount?: string;
+  advancePaidAt?: string | null;
   placedAt: string;
   items: { productName: string; qty: number; lineTotal: string }[];
 }

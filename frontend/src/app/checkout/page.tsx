@@ -22,6 +22,7 @@ export default async function CheckoutPage() {
         addresses={addresses.rows}
         shippingFee={settings?.shippingFee ?? 99}
         freeShippingAbove={settings?.freeShippingAbove ?? 1999}
+        codAdvance={settings?.codAdvance ?? 150}
       />
     </main>
   );

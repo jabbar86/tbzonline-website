@@ -40,6 +40,8 @@ export default async function OrderDetailPage({
   }
 
   const cancelled = order.status === 'cancelled';
+  const advance = Number(order.advanceAmount ?? 0);
+  const cashDue = Number(order.total) - advance;
   const settings = await getShopSettings();
   const exchange = exchangeWindow(
     order,
@@ -60,8 +62,18 @@ export default async function OrderDetailPage({
         <>
           <ClearBagOnPaid />
           <p className="mt-4 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft">
-            <strong>Payment received.</strong> Your order is confirmed and
-            moving to dispatch — everything about it is below.
+            {advance > 0 ? (
+              <>
+                <strong>Advance received.</strong> Your COD order is confirmed.
+                Please keep {formatCurrency(cashDue)} ready in cash for
+                delivery — everything about it is below.
+              </>
+            ) : (
+              <>
+                <strong>Payment received.</strong> Your order is confirmed and
+                moving to dispatch — everything about it is below.
+              </>
+            )}
           </p>
         </>
       ) : null}
@@ -159,6 +171,15 @@ export default async function OrderDetailPage({
           {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'} ·{' '}
           <span className="uppercase">{order.paymentStatus}</span>
         </p>
+        {advance > 0 ? (
+          <dl className="mt-3 flex flex-col gap-1.5 text-sm">
+            <Row
+              label={order.advancePaidAt ? 'Advance paid' : 'Advance due'}
+              value={formatCurrency(advance)}
+            />
+            <Row label="Cash on delivery" value={formatCurrency(cashDue)} />
+          </dl>
+        ) : null}
       </Section>
 
       {order.statusHistory.length > 0 ? (
