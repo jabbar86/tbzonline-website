@@ -29,15 +29,15 @@ Directory `frontend`, so the repo root is ignored.
 
 ```
 develop  →  Preview     https://tbz-website-git-develop-jabbar86s-projects.vercel.app
-main     →  Production  https://tbz-website.vercel.app
+main     →  Production  https://tbzonline.com
 ```
 
 The other two projects this storefront depends on:
 
 | App | Production | Preview (`develop`) |
 |-----|-----------|---------------------|
-| API | https://tbz-admin-api.vercel.app | https://tbz-admin-api-git-develop-jabbar86s-projects.vercel.app |
-| Admin | https://tbz-admin.vercel.app | https://tbz-admin-git-develop-jabbar86s-projects.vercel.app |
+| API | https://admin-api.tbzonline.com | https://tbz-admin-api-git-develop-jabbar86s-projects.vercel.app |
+| Admin | https://admin.tbzonline.com | https://tbz-admin-git-develop-jabbar86s-projects.vercel.app |
 
 Both live in `jabbar86/tbzonline-admin`.
 
@@ -46,7 +46,7 @@ beyond pointing it at the API:
 
 | Target | `API_URL` |
 |--------|-----------|
-| Production | `https://tbz-admin-api.vercel.app` |
+| Production | `https://admin-api.tbzonline.com` |
 | Preview | `https://tbz-admin-api-git-develop-jabbar86s-projects.vercel.app` |
 
 Preview points at the API's `develop` alias so a preview storefront exercises
