@@ -12,6 +12,16 @@ export const WHATSAPP_NUMBER = '+91 70162 90743';
 // wa.me rather than a Business short link: only wa.me honours ?text=.
 export const WHATSAPP_CHAT_URL = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}`;
 
+/** Opens the address in Google Maps (the app on phones). */
+export function googleMapsUrl(address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+/** Keyless Google Maps embed for an iframe. */
+export function googleMapsEmbedUrl(address: string): string {
+  return `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
+}
+
 export function whatsappChatUrl(value?: string | null): string {
   if (value && /(whatsapp\.com|wa\.me)\//i.test(value)) return value;
   return WHATSAPP_CHAT_URL;

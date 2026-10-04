@@ -10,9 +10,9 @@ import { useCart } from '@/lib/cart';
 const LINKS = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
-  { href: '/shop?category=top-plazzo-sets', label: 'Plazzo Sets' },
-  { href: '/shop?category=anarkali-dresses', label: 'Anarkali' },
-  { href: '/shop?featured=true', label: 'Best Sellers' },
+  { href: '/shop?category=new-drop', label: 'New Drop' },
+  { href: '/shop?category=ready-festive-eid-wear', label: 'Eid Wear' },
+  { href: '/shop?category=tbz-best-seller-hit-designs', label: 'Best Sellers' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ];

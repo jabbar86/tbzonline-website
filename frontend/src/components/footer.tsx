@@ -1,7 +1,26 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
-import { STORE_ADDRESS, whatsappChatUrl } from '@/lib/settings';
+import { WhatsAppIcon } from '@/components/whatsapp-icon';
+import {
+  CUSTOMER_CARE_PHONE,
+  STORE_ADDRESS,
+  STORE_MOBILE,
+  WHATSAPP_NUMBER,
+  googleMapsUrl,
+  whatsappChatUrl,
+} from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
+
+const SHOP_LINKS = [
+  { slug: 'new-drop', label: 'New Drop' },
+  { slug: 'ready-to-wear-daily-wear', label: 'Daily wear' },
+  { slug: 'ready-to-wear-party-suits', label: 'Party suits' },
+  { slug: 'ready-festive-eid-wear', label: 'Festive Eid wear' },
+  { slug: 'cotton-unstitched-stitched-collection', label: 'Cotton collection' },
+  { slug: 'tbz-best-seller-hit-designs', label: 'Best sellers' },
+];
 
 export function Footer({
   settings,
@@ -13,6 +32,7 @@ export function Footer({
   const email = settings?.contactEmail ?? 'hello@tbzonline.com';
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
   const address = settings?.address ?? STORE_ADDRESS;
+  const phone = settings?.contactPhone ?? CUSTOMER_CARE_PHONE;
   const storeName = settings?.storeName ?? 'TBZ Online';
 
   return (
@@ -40,15 +60,11 @@ export function Footer({
             <li>
               <Link href="/shop">All collections</Link>
             </li>
-            <li>
-              <Link href="/shop?category=top-plazzo-sets">Plazzo sets</Link>
-            </li>
-            <li>
-              <Link href="/shop?category=anarkali-dresses">Anarkali</Link>
-            </li>
-            <li>
-              <Link href="/shop?featured=true">Best sellers</Link>
-            </li>
+            {SHOP_LINKS.map((link) => (
+              <li key={link.slug}>
+                <Link href={`/shop?category=${link.slug}`}>{link.label}</Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div>
@@ -94,18 +110,31 @@ export function Footer({
           <h3 className="mb-4 text-xs font-semibold tracking-[0.18em] uppercase">
             Contact
           </h3>
-          <p className="text-sm text-white/70">
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white"
+          {/* Same list rhythm as the Shop and Help columns. */}
+          <ul className="flex flex-col gap-2 text-sm text-white/70">
+            <ContactItem icon={<WhatsAppIcon />} href={whatsappHref} external>
+              {WHATSAPP_NUMBER}
+            </ContactItem>
+            <ContactItem icon={<Phone className="size-4" />} href={telHref(phone)}>
+              {phone}
+            </ContactItem>
+            <ContactItem
+              icon={<Phone className="size-4" />}
+              href={telHref(STORE_MOBILE)}
             >
-              WhatsApp
-            </a>
-          </p>
-          <p className="mt-2 text-sm text-white/70">{email}</p>
-          <p className="mt-2 text-sm leading-relaxed text-white/70">{address}</p>
+              {STORE_MOBILE}
+            </ContactItem>
+            <ContactItem icon={<Mail className="size-4" />} href={`mailto:${email}`}>
+              {email}
+            </ContactItem>
+            <ContactItem
+              icon={<MapPin className="size-4" />}
+              href={googleMapsUrl(address)}
+              external
+            >
+              {address}
+            </ContactItem>
+          </ul>
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/40">
@@ -175,10 +204,31 @@ function FacebookIcon() {
   );
 }
 
-function WhatsAppIcon() {
+function ContactItem({
+  icon,
+  href,
+  external = false,
+  children,
+}: {
+  icon: ReactNode;
+  href: string;
+  external?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="currentColor">
-      <path d="M12 3a9 9 0 0 0-7.8 13.4L3 21l4.8-1.2A9 9 0 1 0 12 3Zm0 16.2a7.2 7.2 0 0 1-3.7-1l-.3-.2-2.8.7.8-2.7-.2-.3A7.2 7.2 0 1 1 12 19.2Zm4-5.3c-.2-.1-1.3-.6-1.5-.7s-.3-.1-.5.1-.6.7-.7.8-.3.2-.5.1a5.8 5.8 0 0 1-1.7-1 6.3 6.3 0 0 1-1.2-1.5c-.1-.2 0-.3.1-.4l.3-.4.1-.2c0-.1 0-.3 0-.4s-.5-1.1-.6-1.5-.4-.3-.5-.3h-.4c-.2 0-.4.1-.6.3s-.7.7-.7 1.8.8 2.1.9 2.2 1.5 2.4 3.7 3.3a12 12 0 0 0 1.2.4 2.9 2.9 0 0 0 1.3.1c.4-.1 1.3-.5 1.5-1.1s.2-1 .1-1.1-.2-.2-.4-.3Z" />
-    </svg>
+    <li>
+      <a
+        href={href}
+        className="flex items-start gap-2.5 hover:text-white"
+        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      >
+        <span className="mt-0.5 shrink-0">{icon}</span>
+        <span>{children}</span>
+      </a>
+    </li>
   );
+}
+
+function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`;
 }

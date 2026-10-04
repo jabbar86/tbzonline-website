@@ -15,7 +15,7 @@ const VALUES = [
   },
   {
     title: 'Occasion ready',
-    text: 'From everyday Plazzo sets to festive Anarkali, Sharara, and Gharara ensembles.',
+    text: 'From easy daily wear to party suits and festive Eid ensembles.',
   },
   {
     title: 'Thoughtful fit',
@@ -55,9 +55,9 @@ export default function AboutPage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
         <h2 className="font-display text-2xl sm:text-3xl">What we make</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          Our collections include Top–Plazzo sets, Sharara and Gharara sets,
-          Anarkali dresses, a Lawn Cotton edit, and a Velvet collection for
-          cooler evenings and celebrations.
+          Our collections include New Drop, ready-to-wear daily wear and party
+          suits, festive Eid wear, a cotton collection available unstitched or
+          stitched, and our best-selling hit designs.
         </p>
         <div className="mt-10 grid gap-6 sm:grid-cols-3">
           {VALUES.map((item) => (

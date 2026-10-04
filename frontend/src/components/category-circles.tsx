@@ -2,12 +2,12 @@ import Link from 'next/link';
 import type { CategoryRow } from '@/lib/types';
 
 const FALLBACK: Pick<CategoryRow, 'name' | 'slug'>[] = [
-  { name: 'Top - Plazzo Sets', slug: 'top-plazzo-sets' },
-  { name: 'Sharara Sets', slug: 'sharara-sets' },
-  { name: 'Gharara Sets', slug: 'gharara-sets' },
-  { name: 'Anarkali Dresses', slug: 'anarkali-dresses' },
-  { name: 'Lawn Cotton Collection', slug: 'lawn-cotton-collection' },
-  { name: 'Velvet Collection', slug: 'velvet-collection' },
+  { name: 'New Drop', slug: 'new-drop' },
+  { name: 'Ready to Wear Daily Wear', slug: 'ready-to-wear-daily-wear' },
+  { name: 'Ready to Wear Party Suits', slug: 'ready-to-wear-party-suits' },
+  { name: 'Ready Festive Eid Wear', slug: 'ready-festive-eid-wear' },
+  { name: 'Cotton Unstitched / Stitched Collection', slug: 'cotton-unstitched-stitched-collection' },
+  { name: 'TBZ Best Seller (Hit Designs)', slug: 'tbz-best-seller-hit-designs' },
 ];
 
 export function CategoryCircles({
@@ -74,7 +74,7 @@ function CategoryIcon({ slug }: { slug: string }) {
   };
 
   switch (slug) {
-    case 'top-plazzo-sets':
+    case 'ready-to-wear-daily-wear':
       return (
         <svg {...props}>
           <path d="M32 16h16l6 8v8H26v-8z" />
@@ -85,7 +85,7 @@ function CategoryIcon({ slug }: { slug: string }) {
           <path d="M42 64h14" />
         </svg>
       );
-    case 'sharara-sets':
+    case 'ready-to-wear-party-suits':
       return (
         <svg {...props}>
           <path d="M32 14h16l5 8v7H27v-7z" />
@@ -97,7 +97,7 @@ function CategoryIcon({ slug }: { slug: string }) {
           <path d="M46 64h16" />
         </svg>
       );
-    case 'gharara-sets':
+    case 'new-drop':
       return (
         <svg {...props}>
           <path d="M33 12h14l5 9v10H28V21z" />
@@ -109,7 +109,7 @@ function CategoryIcon({ slug }: { slug: string }) {
           <path d="M47 63h16" />
         </svg>
       );
-    case 'anarkali-dresses':
+    case 'ready-festive-eid-wear':
       return (
         <svg {...props}>
           <path d="M34 12h12l4 7v6H30v-6z" />
@@ -118,7 +118,7 @@ function CategoryIcon({ slug }: { slug: string }) {
           <path d="M40 25v38" />
         </svg>
       );
-    case 'lawn-cotton-collection':
+    case 'cotton-unstitched-stitched-collection':
       return (
         <svg {...props}>
           <path d="M30 18h20l6 8v8H24v-8z" />
@@ -128,7 +128,7 @@ function CategoryIcon({ slug }: { slug: string }) {
           <path d="M56 34v8" />
         </svg>
       );
-    case 'velvet-collection':
+    case 'tbz-best-seller-hit-designs':
       return (
         <svg {...props}>
           <path d="M28 18h24l4 8-6 4H30l-6-4z" />

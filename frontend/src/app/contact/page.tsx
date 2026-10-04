@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { publicFetch } from '@/lib/api';
 import {
   CUSTOMER_CARE_PHONE,
   STORE_ADDRESS,
   STORE_MOBILE,
   WHATSAPP_NUMBER,
+  googleMapsEmbedUrl,
+  googleMapsUrl,
   whatsappChatUrl,
 } from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
@@ -76,7 +79,7 @@ export default async function ContactPage() {
               </span>
             </li>
             <li className="flex items-start gap-3">
-              <MessageCircle className="mt-0.5 size-4 shrink-0 text-ink" />
+              <WhatsAppIcon className="mt-0.5 size-4 shrink-0 text-ink" />
               <a
                 href={whatsappHref}
                 target="_blank"
@@ -96,9 +99,22 @@ export default async function ContactPage() {
 
           <div className="mt-8">
             <h3 className="text-sm font-semibold">Store Address</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {storeAddress}
-            </p>
+            <a
+              href={googleMapsUrl(storeAddress)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-ink-muted hover:text-ink"
+            >
+              <MapPin className="mt-0.5 size-4 shrink-0 text-ink" />
+              <span>{storeAddress}</span>
+            </a>
+            <iframe
+              title="TBZ Online store location"
+              src={googleMapsEmbedUrl(storeAddress)}
+              className="mt-4 aspect-[4/3] w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </div>
         </aside>
       </div>
