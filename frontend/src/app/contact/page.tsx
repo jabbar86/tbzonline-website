@@ -1,7 +1,13 @@
 import type { Metadata } from 'next';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { publicFetch } from '@/lib/api';
-import { STORE_ADDRESS, whatsappChatUrl } from '@/lib/settings';
+import {
+  CUSTOMER_CARE_PHONE,
+  STORE_ADDRESS,
+  STORE_MOBILE,
+  WHATSAPP_NUMBER,
+  whatsappChatUrl,
+} from '@/lib/settings';
 import type { ShopSettings } from '@/lib/types';
 import { ContactForm } from './contact-form';
 
@@ -13,7 +19,7 @@ export const metadata: Metadata = {
 
 const FALLBACK = {
   email: 'hello@tbzonline.com',
-  phone: '+91 12345 67890',
+  phone: CUSTOMER_CARE_PHONE,
   storeAddress: STORE_ADDRESS,
 };
 
@@ -53,9 +59,21 @@ export default async function ContactPage() {
           <ul className="flex flex-col gap-4 text-sm text-ink-soft">
             <li className="flex items-start gap-3">
               <Phone className="mt-0.5 size-4 shrink-0 text-ink" />
-              <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-ink">
-                {phone}
-              </a>
+              <span>
+                Customer care:{' '}
+                <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-ink">
+                  {phone}
+                </a>
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <Phone className="mt-0.5 size-4 shrink-0 text-ink" />
+              <span>
+                Mobile:{' '}
+                <a href={`tel:${STORE_MOBILE.replace(/\s/g, '')}`} className="hover:text-ink">
+                  {STORE_MOBILE}
+                </a>
+              </span>
             </li>
             <li className="flex items-start gap-3">
               <MessageCircle className="mt-0.5 size-4 shrink-0 text-ink" />
@@ -65,7 +83,7 @@ export default async function ContactPage() {
                 rel="noopener noreferrer"
                 className="hover:text-ink"
               >
-                WhatsApp
+                WhatsApp: {WHATSAPP_NUMBER}
               </a>
             </li>
             <li className="flex items-start gap-3">

@@ -288,7 +288,9 @@ function exchangeRequestUrl(
 
   const message = `Hi, I would like to request an exchange for order ${order.orderNumber} (${items}). The piece has a manufacturing defect and I have the unboxing video.`;
 
-  const digits = (settings?.contactPhone ?? '').replace(/\D/g, '');
+  // The WhatsApp number, not the customer-care line: they differ.
+  const base = whatsappChatUrl(settings?.whatsapp);
+  const digits = base.match(/wa\.me\/(\d+)/)?.[1] ?? '';
 
   // wa.me is the only form that reliably prefills. A Business short link
   // ignores ?text=, so the customer gets an empty chat and the order number
@@ -296,8 +298,6 @@ function exchangeRequestUrl(
   if (digits.length >= 10) {
     return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
   }
-
-  const base = whatsappChatUrl(settings?.whatsapp);
 
   return `${base}${base.includes('?') ? '&' : '?'}text=${encodeURIComponent(message)}`;
 }

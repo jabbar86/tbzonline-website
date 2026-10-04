@@ -20,11 +20,19 @@ import type {
   ShopSettings,
 } from '@/lib/types';
 
-const TRUST = [
-  { title: 'Free Shipping', text: 'On orders above ₹1999', icon: Truck },
-  { title: 'Premium Quality', text: 'Finest fabrics & stitching', icon: Sparkles },
-  { title: 'Secure Payments', text: '100% secure transactions', icon: ShieldCheck },
-];
+function trustPoints(settings: ShopSettings | null) {
+  // Follows the shipping setting: a zero flat rate means every order is free.
+  const shippingText =
+    settings?.shippingFee === 0
+      ? 'On all orders'
+      : `On orders above ₹${settings?.freeShippingAbove ?? 1999}`;
+
+  return [
+    { title: 'Free Shipping', text: shippingText, icon: Truck },
+    { title: 'Premium Quality', text: 'Finest fabrics & stitching', icon: Sparkles },
+    { title: 'Secure Payments', text: '100% secure transactions', icon: ShieldCheck },
+  ];
+}
 
 export default async function HomePage() {
   const [arrivals, featured, categories, settings, highlights] =
@@ -88,7 +96,7 @@ export default async function HomePage() {
 
       <section className="border-y border-border-subtle bg-canvas">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
-          {TRUST.map((item) => (
+          {trustPoints(settings).map((item) => (
             <div key={item.title} className="flex items-start gap-3">
               <item.icon className="mt-0.5 size-5 text-accent-ink" />
               <div>

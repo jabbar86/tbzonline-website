@@ -21,7 +21,9 @@ export async function StoreShell({ children }: { children: ReactNode }) {
   const announcementOn = settings?.announcementEnabled !== false;
   const announcement =
     settings?.announcement?.trim() ||
-    'Free Shipping on orders above ₹1999';
+    (settings?.shippingFee === 0
+      ? 'Free Shipping on all orders'
+      : `Free Shipping on orders above ₹${settings?.freeShippingAbove ?? 1999}`);
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
   return (

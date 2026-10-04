@@ -20,7 +20,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-free-shipping',
     question: 'Do you offer free shipping?',
     answer:
-      'Yes — orders above the free-shipping threshold shown in the announcement bar ship free within India. Below that, a flat shipping fee applies at checkout.',
+      'Yes — every order ships free within India, whatever its value.',
   },
   {
     id: 'faq-exchange',
