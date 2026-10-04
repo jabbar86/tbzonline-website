@@ -49,7 +49,6 @@ export function Footer({
           <SocialLinks
             instagramUrl={settings?.instagramUrl}
             facebookUrl={settings?.facebookUrl}
-            whatsapp={whatsappHref}
           />
         </div>
         <div>
@@ -147,11 +146,9 @@ export function Footer({
 function SocialLinks({
   instagramUrl,
   facebookUrl,
-  whatsapp,
 }: {
   instagramUrl?: string | null;
   facebookUrl?: string | null;
-  whatsapp?: string | null;
 }) {
   const links = [
     instagramUrl
@@ -159,9 +156,6 @@ function SocialLinks({
       : null,
     facebookUrl
       ? { href: facebookUrl, label: 'Facebook', icon: FacebookIcon }
-      : null,
-    whatsapp
-      ? { href: whatsapp, label: 'WhatsApp', icon: WhatsAppIcon }
       : null,
   ].filter((link): link is NonNullable<typeof link> => Boolean(link));
 
