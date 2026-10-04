@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { login, resendVerification, type AuthState } from '@/app/actions/auth';
 import { PasswordField } from '@/components/password-field';
+import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
@@ -79,6 +80,7 @@ function ResendFromLogin({ onSent }: { onSent: () => void }) {
         placeholder="Email"
         className="h-11 border border-border-subtle bg-white px-3 text-sm font-normal"
       />
+      <Turnstile resetKey={state} />
       {state.error ? (
         <p className="text-sm text-red-700">{state.error}</p>
       ) : null}

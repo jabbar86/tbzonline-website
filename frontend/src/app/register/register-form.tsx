@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { register, type AuthState } from '@/app/actions/auth';
 import { PasswordField } from '@/components/password-field';
+import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
@@ -77,6 +78,7 @@ export function RegisterForm() {
         }
         onValueChange={setConfirm}
       />
+      <Turnstile resetKey={state} />
       {state.error ? (
         <p className="text-sm text-red-700" role="alert">
           {state.error}

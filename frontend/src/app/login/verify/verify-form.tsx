@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useActionState, useEffect, useRef } from 'react';
 import { resendVerification, verifyEmail, type AuthState } from '@/app/actions/auth';
+import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
@@ -93,6 +94,7 @@ function ResendForm() {
           className="h-11 border border-border-subtle bg-white px-3 text-sm font-normal normal-case"
         />
       </label>
+      <Turnstile resetKey={state} />
       {state.error ? (
         <p className="text-sm text-red-700" role="alert">
           {state.error}

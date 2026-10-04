@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { forgotPassword, type AuthState } from '@/app/actions/auth';
+import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
@@ -28,6 +29,7 @@ export default function ForgotPage() {
             className="h-11 border border-border-subtle px-3 text-sm font-normal normal-case"
           />
         </label>
+        <Turnstile resetKey={state} />
         {state.error ? <p className="text-sm text-red-700">{state.error}</p> : null}
         {state.message ? (
           <p className="text-sm text-ink-soft">{state.message}</p>

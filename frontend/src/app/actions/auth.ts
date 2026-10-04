@@ -11,6 +11,15 @@ import {
 import { SESSION_COOKIE, SESSION_MAX_AGE, apiBaseUrl } from '@/lib/session';
 import type { AuthResponse } from '@/lib/types';
 
+/** Must match TURNSTILE_FIELD in components/turnstile.tsx. */
+const TURNSTILE_FIELD = 'cf-turnstile-response';
+
+/** Forwards the widget token to the API, which verifies it with Cloudflare. */
+function turnstileHeaders(formData: FormData): Record<string, string> {
+  const token = String(formData.get(TURNSTILE_FIELD) ?? '');
+  return token ? { 'x-turnstile-token': token } : {};
+}
+
 export interface AuthState {
   error?: string;
   message?: string;
@@ -94,6 +103,7 @@ export async function register(
   try {
     const result = await publicFetch<AuthState>('/store/auth/register', {
       method: 'POST',
+      headers: turnstileHeaders(formData),
       body: JSON.stringify({
         email,
         password,
@@ -147,6 +157,7 @@ export async function resendVerification(
       '/store/auth/resend-verification',
       {
         method: 'POST',
+        headers: turnstileHeaders(formData),
         body: JSON.stringify({
           email: String(formData.get('email') ?? '').trim(),
         }),
@@ -182,6 +193,7 @@ export async function forgotPassword(
   try {
     const result = await publicFetch<AuthState>('/store/auth/forgot-password', {
       method: 'POST',
+      headers: turnstileHeaders(formData),
       body: JSON.stringify({
         email: String(formData.get('email') ?? '').trim(),
       }),
