@@ -7,6 +7,7 @@ import { SESSION_COOKIE } from '@/lib/session';
 import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
+import { ProductDescription } from './product-description';
 import { ProductImage } from './product-image';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { InstagramIcon } from '@/components/instagram-icon';
@@ -65,9 +66,7 @@ export default async function ProductPage({
           {formatCurrency(product.sellingPrice)}
         </p>
         {product.description ? (
-          <p className="text-sm leading-relaxed text-ink-muted">
-            {product.description}
-          </p>
+          <ProductDescription text={product.description} />
         ) : null}
         <AddToCart product={product} sizeChart={sizeChart} />
 
