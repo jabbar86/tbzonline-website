@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/whatsapp-icon';
-import { publicFetch } from '@/lib/api';
+import { cookies } from 'next/headers';
+import Link from 'next/link';
+import { apiFetch, publicFetch } from '@/lib/api';
+import { SESSION_COOKIE } from '@/lib/session';
 import {
   CUSTOMER_CARE_PHONE,
   STORE_ADDRESS,
@@ -11,7 +14,7 @@ import {
   googleMapsUrl,
   whatsappChatUrl,
 } from '@/lib/settings';
-import type { ShopSettings } from '@/lib/types';
+import type { CustomerProfile, ShopSettings } from '@/lib/types';
 import { ContactForm } from './contact-form';
 
 export const metadata: Metadata = {
@@ -36,6 +39,14 @@ export default async function ContactPage() {
   const storeAddress = settings?.address ?? FALLBACK.storeAddress;
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
+  // Contact is for customers with an account, so replies go somewhere real.
+  const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
+  const customer = signedIn
+    ? await apiFetch<CustomerProfile>('/store/auth/me', undefined, {
+        authRedirect: false,
+      }).catch(() => null)
+    : null;
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-14">
       <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-ink-muted">
@@ -54,7 +65,11 @@ export default async function ContactPage() {
             Ask us anything! We&apos;re here to help.
           </p>
           <div className="mt-6">
-            <ContactForm />
+            {customer ? (
+              <ContactForm customer={customer} />
+            ) : (
+              <SignInFirst />
+            )}
           </div>
         </section>
 
@@ -119,5 +134,33 @@ export default async function ContactPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+function SignInFirst() {
+  return (
+    <div className="flex flex-col gap-4 border border-border-subtle bg-surface-warm px-5 py-6">
+      <p className="text-sm text-ink-soft">
+        Please sign in to send us a message, so we can reply to you and see
+        your orders. New here? Create an account first; it only takes a minute.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/login?next=/contact"
+          className="inline-flex h-11 items-center bg-ink px-6 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+        >
+          Sign in
+        </Link>
+        <Link
+          href="/register"
+          className="inline-flex h-11 items-center border border-border-subtle bg-white px-6 text-xs font-semibold tracking-[0.16em] uppercase"
+        >
+          Create account
+        </Link>
+      </div>
+      <p className="text-sm text-ink-muted">
+        Need help right away? Call or WhatsApp us using the details here.
+      </p>
+    </div>
   );
 }

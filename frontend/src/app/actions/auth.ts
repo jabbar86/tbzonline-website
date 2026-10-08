@@ -34,9 +34,16 @@ export interface AuthState {
   };
 }
 
+/** Only same-site paths, so ?next cannot bounce people to another site. */
+function safeNext(value: FormDataEntryValue | null): string {
+  const next = typeof value === 'string' ? value : '';
+  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+}
+
 async function authenticate(
   path: string,
   body: Record<string, string>,
+  next = '/',
 ): Promise<AuthState> {
   try {
     const response = await fetch(`${apiBaseUrl()}${path}`, {
@@ -67,7 +74,7 @@ async function authenticate(
     return { error: 'Unable to reach the store right now.' };
   }
 
-  redirect('/');
+  redirect(next);
 }
 
 export async function register(
@@ -175,10 +182,14 @@ export async function login(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  return authenticate('/store/auth/login', {
-    email: String(formData.get('email') ?? '').trim(),
-    password: String(formData.get('password') ?? ''),
-  });
+  return authenticate(
+    '/store/auth/login',
+    {
+      email: String(formData.get('email') ?? '').trim(),
+      password: String(formData.get('password') ?? ''),
+    },
+    safeNext(formData.get('next')),
+  );
 }
 
 export async function logout() {

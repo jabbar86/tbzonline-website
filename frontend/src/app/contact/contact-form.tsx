@@ -2,19 +2,18 @@
 
 import { useActionState } from 'react';
 import { sendContactMessage, type ContactState } from '@/app/actions/contact';
-import { Turnstile } from '@/components/turnstile';
+import type { CustomerProfile } from '@/lib/types';
 
 const LIMITS = {
   name: 80,
-  email: 254,
   phone: 20,
   message: 2000,
 };
 
 const initial: ContactState = {};
 
-/** Sends through the API to the store inbox; no mail app needed. */
-export function ContactForm() {
+/** Sends through the API to the store inbox; replies go to the account email. */
+export function ContactForm({ customer }: { customer: CustomerProfile }) {
   const [state, action, pending] = useActionState(sendContactMessage, initial);
 
   if (state.message) {
@@ -36,6 +35,7 @@ export function ContactForm() {
         label="Name"
         autoComplete="name"
         maxLength={LIMITS.name}
+        defaultValue={customer.fullName}
       />
       <Field
         id="phone"
@@ -44,16 +44,11 @@ export function ContactForm() {
         label="Phone Number"
         autoComplete="tel"
         maxLength={LIMITS.phone}
+        defaultValue={customer.phone ?? ''}
       />
-      <Field
-        id="email"
-        name="email"
-        type="email"
-        label="Email"
-        autoComplete="email"
-        required
-        maxLength={LIMITS.email}
-      />
+      <p className="text-sm text-ink-muted">
+        We will reply to <span className="text-ink">{customer.email}</span>.
+      </p>
       <label className="flex flex-col gap-1.5 text-sm text-ink">
         <span>
           Comment <span className="text-red-600">*</span>
@@ -68,7 +63,6 @@ export function ContactForm() {
           className="rounded-sm border border-border-subtle bg-white px-3 py-2.5 text-sm font-normal"
         />
       </label>
-      <Turnstile resetKey={state} />
       {state.error ? (
         <p className="text-sm text-red-700" role="alert">
           {state.error}
@@ -93,6 +87,7 @@ function Field({
   autoComplete,
   required,
   maxLength,
+  defaultValue,
 }: {
   id: string;
   name: string;
@@ -101,6 +96,7 @@ function Field({
   autoComplete?: string;
   required?: boolean;
   maxLength?: number;
+  defaultValue?: string;
 }) {
   return (
     <label className="flex flex-col gap-1.5 text-sm text-ink">
@@ -115,6 +111,7 @@ function Field({
         autoComplete={autoComplete}
         required={required}
         maxLength={maxLength}
+        defaultValue={defaultValue}
         className="h-11 rounded-sm border border-border-subtle bg-white px-3 text-sm font-normal"
       />
     </label>

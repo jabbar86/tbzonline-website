@@ -8,7 +8,7 @@ import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, initial);
   const [hideResend, setHideResend] = useState(false);
 
@@ -23,6 +23,7 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-4">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <Field id="email" name="email" type="email" label="Email" required />
         <PasswordField
           id="password"
