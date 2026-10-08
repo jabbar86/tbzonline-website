@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { sendContactMessage, type ContactState } from '@/app/actions/contact';
 import type { CustomerProfile } from '@/lib/types';
 
@@ -14,21 +14,28 @@ const initial: ContactState = {};
 
 /** Sends through the API to the store inbox; replies go to the account email. */
 export function ContactForm({ customer }: { customer: CustomerProfile }) {
-  const [state, action, pending] = useActionState(sendContactMessage, initial);
-
-  if (state.message) {
-    return (
-      <p
-        className="border border-border-subtle bg-surface-warm px-4 py-5 text-sm text-ink-soft"
-        role="status"
-      >
-        {state.message}
-      </p>
-    );
-  }
+  // Controlled so a failed send keeps what was typed (a form action resets
+  // uncontrolled fields either way); only a successful send empties it.
+  const [comment, setComment] = useState('');
+  const [state, action, pending] = useActionState(
+    async (prev: ContactState, formData: FormData) => {
+      const result = await sendContactMessage(prev, formData);
+      if (result.message) setComment('');
+      return result;
+    },
+    initial,
+  );
 
   return (
     <form action={action} className="flex flex-col gap-5">
+      {state.message ? (
+        <p
+          className="border border-border-subtle bg-surface-warm px-4 py-3 text-sm text-ink-soft"
+          role="status"
+        >
+          Message sent. {state.message}
+        </p>
+      ) : null}
       <Field
         id="name"
         name="name"
@@ -60,6 +67,8 @@ export function ContactForm({ customer }: { customer: CustomerProfile }) {
           rows={6}
           minLength={10}
           maxLength={LIMITS.message}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
           className="rounded-sm border border-border-subtle bg-white px-3 py-2.5 text-sm font-normal"
         />
       </label>
