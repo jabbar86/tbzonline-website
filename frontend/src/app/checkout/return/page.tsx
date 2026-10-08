@@ -60,7 +60,7 @@ export default async function PaymentReturnPage({
           moment to confirm.
         </p>
         <p className="mt-3 text-sm text-ink-muted">
-          Your items stay reserved for 10 minutes from checkout. After that the
+          Your items stay reserved for 15 minutes from checkout. After that the
           order is released and you can order again.
         </p>
         <Actions retryOrder={result.orderNumber} />

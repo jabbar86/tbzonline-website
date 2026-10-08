@@ -7,6 +7,7 @@ import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
 import { useCart, writeCart } from '@/lib/cart';
 import type { Address } from '@/lib/types';
+import { openCashfreeCheckout } from '@/lib/cashfree';
 
 const NEW_ADDRESS = 'new';
 
@@ -134,11 +135,18 @@ export function CheckoutForm({
           return;
         }
 
-        if (result.paymentUrl) {
+        if (result.paymentSessionId) {
           // The bag is deliberately left alone until payment is confirmed on
           // the return page: an abandoned payment releases the stock, and the
           // customer should still have their items to retry with.
-          window.location.href = result.paymentUrl;
+          const failed = await openCashfreeCheckout(
+            result.paymentSessionId,
+            result.paymentMode ?? 'production',
+          );
+          if (failed) {
+            setPending(false);
+            setError(failed);
+          }
           return;
         }
 
@@ -257,7 +265,7 @@ export function CheckoutForm({
             checked={method === 'online'}
             onSelect={setMethod}
             title="Pay online"
-            hint="UPI, cards and netbanking via Cashfree. Your items are held for 10 minutes."
+            hint="UPI, cards and netbanking via Cashfree. Your items are held for 15 minutes."
           />
           <PaymentChoice
             value="cod"

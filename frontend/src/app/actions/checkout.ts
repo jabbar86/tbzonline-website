@@ -9,8 +9,9 @@ export interface CheckoutState {
   error?: string;
   orderId?: string;
   orderNumber?: string;
-  /** Present only for online orders: where to send the customer to pay. */
-  paymentUrl?: string;
+  /** Cashfree payment session to open checkout with, and the SDK mode. */
+  paymentSessionId?: string;
+  paymentMode?: 'sandbox' | 'production';
   /** ISO timestamp the link stops being payable. */
   expiresAt?: string;
 }
@@ -20,7 +21,8 @@ interface CheckoutResponse {
   orderNumber: string;
   payment?: {
     method: string;
-    linkUrl: string;
+    paymentSessionId: string;
+    mode: 'sandbox' | 'production';
     expiresAt: string;
   };
 }
@@ -64,7 +66,8 @@ export async function placeOrder(
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
-      paymentUrl: order.payment?.linkUrl,
+      paymentSessionId: order.payment?.paymentSessionId,
+      paymentMode: order.payment?.mode,
       expiresAt: order.payment?.expiresAt,
     };
   } catch (error) {
