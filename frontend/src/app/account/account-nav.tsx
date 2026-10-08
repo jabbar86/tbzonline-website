@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logout } from '@/app/actions/auth';
+import { writeCart } from '@/lib/cart';
 
 const LINKS = [
   { href: '/account', label: 'Profile' },
@@ -58,7 +59,13 @@ export function AccountNav({
           })}
         </nav>
 
-        <form action={logout} className="mt-6 border-t border-border-subtle pt-4">
+        {/* The bag lives in this browser, not the account, so signing out
+            empties it; otherwise the next person here sees it. */}
+        <form
+          action={logout}
+          onSubmit={() => writeCart([])}
+          className="mt-6 border-t border-border-subtle pt-4"
+        >
           <button
             type="submit"
             className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
