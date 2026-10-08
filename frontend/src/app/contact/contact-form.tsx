@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState } from 'react';
+import { sendContactMessage, type ContactState } from '@/app/actions/contact';
+import { Turnstile } from '@/components/turnstile';
 
 const LIMITS = {
   name: 80,
@@ -9,61 +11,25 @@ const LIMITS = {
   message: 2000,
 };
 
-export function ContactForm({ to }: { to: string }) {
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const initial: ContactState = {};
 
-  if (sent) {
+/** Sends through the API to the store inbox; no mail app needed. */
+export function ContactForm() {
+  const [state, action, pending] = useActionState(sendContactMessage, initial);
+
+  if (state.message) {
     return (
-      <p className="border border-border-subtle bg-surface-warm px-4 py-5 text-sm text-ink-soft">
-        Your email app should open with the message ready to send. If it does
-        not, write to us at{' '}
-        <a href={`mailto:${to}`} className="text-accent-ink underline">
-          {to}
-        </a>
-        .
+      <p
+        className="border border-border-subtle bg-surface-warm px-4 py-5 text-sm text-ink-soft"
+        role="status"
+      >
+        {state.message}
       </p>
     );
   }
 
   return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setError(null);
-
-        const data = new FormData(event.currentTarget);
-        const name = String(data.get('name') ?? '').trim();
-        const email = String(data.get('email') ?? '').trim();
-        const phone = String(data.get('phone') ?? '').trim();
-        const message = String(data.get('message') ?? '').trim();
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setError('Please enter a valid email.');
-          return;
-        }
-        if (message.length < 10) {
-          setError('Please write a slightly longer comment.');
-          return;
-        }
-
-        const body = [
-          message,
-          '',
-          name ? `Name: ${name}` : '',
-          `Email: ${email}`,
-          phone ? `Phone: ${phone}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n');
-
-        window.location.href = `mailto:${to}?subject=${encodeURIComponent(
-          `TBZ Online enquiry${name ? ` from ${name}` : ''}`,
-        )}&body=${encodeURIComponent(body)}`;
-        setSent(true);
-      }}
-    >
+    <form action={action} className="flex flex-col gap-5">
       <Field
         id="name"
         name="name"
@@ -102,16 +68,18 @@ export function ContactForm({ to }: { to: string }) {
           className="rounded-sm border border-border-subtle bg-white px-3 py-2.5 text-sm font-normal"
         />
       </label>
-      {error ? (
+      <Turnstile resetKey={state} />
+      {state.error ? (
         <p className="text-sm text-red-700" role="alert">
-          {error}
+          {state.error}
         </p>
       ) : null}
       <button
         type="submit"
-        className="h-11 w-fit bg-ink px-8 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+        disabled={pending}
+        className="h-11 w-fit bg-ink px-8 text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
       >
-        Send
+        {pending ? 'Sending…' : 'Send'}
       </button>
     </form>
   );

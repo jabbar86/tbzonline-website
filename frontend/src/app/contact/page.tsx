@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 const FALLBACK = {
-  email: 'hello@tbzonline.com',
+  email: 'filzatabrez@gmail.com',
   phone: CUSTOMER_CARE_PHONE,
   storeAddress: STORE_ADDRESS,
 };
@@ -54,7 +54,7 @@ export default async function ContactPage() {
             Ask us anything! We&apos;re here to help.
           </p>
           <div className="mt-6">
-            <ContactForm to={email} />
+            <ContactForm />
           </div>
         </section>
 

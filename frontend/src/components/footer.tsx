@@ -30,7 +30,7 @@ export function Footer({
   settings?: ShopSettings | null;
   signedIn?: boolean;
 }) {
-  const email = settings?.contactEmail ?? 'hello@tbzonline.com';
+  const email = settings?.contactEmail ?? 'filzatabrez@gmail.com';
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
   const address = settings?.address ?? STORE_ADDRESS;
   const phone = settings?.contactPhone ?? CUSTOMER_CARE_PHONE;
