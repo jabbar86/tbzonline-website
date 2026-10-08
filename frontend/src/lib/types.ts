@@ -30,6 +30,7 @@ export interface ProductCard {
 
 export interface ProductDetail extends ProductCard {
   description: string | null;
+  instagramUrl?: string | null;
   fabricType: string | null;
   collection: string | null;
   trackInventory: boolean;

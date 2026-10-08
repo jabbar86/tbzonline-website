@@ -9,6 +9,7 @@ import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
 import { ProductImage } from './product-image';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
+import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
 
@@ -92,6 +93,17 @@ export default async function ProductPage({
             </div>
           ) : null}
         </dl>
+        {product.instagramUrl ? (
+          <a
+            href={product.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center gap-2 text-sm text-accent-ink hover:underline"
+          >
+            <InstagramIcon />
+            View on Instagram
+          </a>
+        ) : null}
 
         <section id="reviews" className="scroll-mt-24">
           <h2 className="font-display text-2xl">Reviews</h2>
