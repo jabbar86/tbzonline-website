@@ -146,7 +146,11 @@ export default async function ShopPage({
                   >
                     <ProductCard
                       product={product}
-                      badge={product.compareAtPrice ? 'Sale' : undefined}
+                      badge={
+                        Number(product.compareAtPrice) > Number(product.sellingPrice)
+                          ? 'Sale'
+                          : undefined
+                      }
                     />
                   </Reveal>
                 ))}

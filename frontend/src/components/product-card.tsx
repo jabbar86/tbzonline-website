@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { formatCurrency } from '@/lib/format';
 import type { ProductCard as ProductCardType } from '@/lib/types';
+import { Price } from '@/components/price';
 
 export function ProductCard({
   product,
@@ -54,14 +54,10 @@ export function ProductCard({
         >
           {product.name}
         </h3>
-        <p className="text-sm text-ink-soft">
-          {formatCurrency(product.sellingPrice)}
-          {product.compareAtPrice ? (
-            <span className="ml-2 text-ink-muted line-through">
-              {formatCurrency(product.compareAtPrice)}
-            </span>
-          ) : null}
-        </p>
+        <Price
+          selling={product.sellingPrice}
+          compareAt={product.compareAtPrice}
+        />
       </div>
     </Link>
   );

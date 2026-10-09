@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { removeWishlistItem } from '@/app/actions/account';
 import { apiFetch } from '@/lib/api';
-import { formatCurrency } from '@/lib/format';
 import type { WishlistRow } from '@/lib/types';
+import { Price } from '@/components/price';
 
 export default async function WishlistPage() {
   const { rows } = await apiFetch<{ rows: WishlistRow[] }>('/store/wishlist');
@@ -54,9 +54,12 @@ export default async function WishlistPage() {
                     {row.product?.name ?? 'Product'}
                   </p>
                   {row.product ? (
-                    <p className="mt-1 text-sm">
-                      {formatCurrency(row.product.sellingPrice)}
-                    </p>
+                    <div className="mt-1">
+                      <Price
+                        selling={row.product.sellingPrice}
+                        compareAt={row.product.compareAtPrice}
+                      />
+                    </div>
                   ) : null}
                 </div>
               </Link>

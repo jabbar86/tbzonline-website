@@ -1,7 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
-import { formatCurrency } from '@/lib/format';
 import { safeInstagramHref } from '@/lib/safe-url';
 import { resolveSizeChart } from '@/lib/size-chart';
 import { SESSION_COOKIE } from '@/lib/session';
@@ -14,6 +13,7 @@ import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
+import { Price } from '@/components/price';
 
 export default async function ProductPage({
   params,
@@ -67,9 +67,11 @@ export default async function ProductPage({
           {product.category?.name ?? 'Collection'}
         </p>
         <h1 className="font-display text-3xl sm:text-4xl">{product.name}</h1>
-        <p className="text-xl text-ink-soft">
-          {formatCurrency(product.sellingPrice)}
-        </p>
+        <Price
+          selling={product.sellingPrice}
+          compareAt={product.compareAtPrice}
+          size="lg"
+        />
         {product.description ? (
           <ProductDescription text={product.description} />
         ) : null}
