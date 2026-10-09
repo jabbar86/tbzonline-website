@@ -75,6 +75,17 @@ export default async function ProductPage({
         {product.description ? (
           <ProductDescription text={product.description} />
         ) : null}
+        {instagramHref ? (
+          <a
+            href={instagramHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="-mt-3 inline-flex w-fit items-center gap-2 text-sm text-accent-ink hover:underline"
+          >
+            <InstagramIcon />
+            View on Instagram
+          </a>
+        ) : null}
         <AddToCart product={product} sizeChart={sizeChart} />
 
         <WishlistButton
@@ -99,17 +110,6 @@ export default async function ProductPage({
             </div>
           ) : null}
         </dl>
-        {instagramHref ? (
-          <a
-            href={instagramHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-2 text-sm text-accent-ink hover:underline"
-          >
-            <InstagramIcon />
-            View on Instagram
-          </a>
-        ) : null}
 
         <section id="reviews" className="scroll-mt-24">
           <h2 className="font-display text-2xl">Reviews</h2>
