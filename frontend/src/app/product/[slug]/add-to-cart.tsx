@@ -1,8 +1,9 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { SizeGuideButton } from '@/components/size-guide-button';
-import { addToCart } from '@/lib/cart';
+import { addToCart, readCart } from '@/lib/cart';
 import type { ProductDetail, SizeChart } from '@/lib/types';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -53,6 +54,8 @@ export function AddToCart({
     inStockSizes.length === 1 ? inStockSizes[0] : '',
   );
   const [added, setAdded] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const router = useRouter();
 
   const variant = pickVariant(variants, size);
   const needsSize = allSizes.length > 0;
@@ -66,7 +69,8 @@ export function AddToCart({
     ? false
     : !needsSize
       ? true
-      : Boolean(variant && variant.stockQty > 0);
+      : // No size picked must not quietly mean "the first one in stock".
+        Boolean(size && variant && variant.stockQty > 0);
 
   return (
     <form
@@ -75,7 +79,9 @@ export function AddToCart({
         event.preventDefault();
         if (!canAdd) return;
 
-        addToCart({
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const buyNow = submitter?.getAttribute('value') === 'buy';
+        const item = {
           productId: product.id,
           slug: product.slug,
           name: product.name,
@@ -85,7 +91,23 @@ export function AddToCart({
           variantId: variant?.id,
           size: variant?.size ?? (size || null),
           color: variant?.color ?? colour,
-        });
+        };
+
+        if (buyNow) {
+          // Already in the bag (Add to bag, then Buy now) should not become
+          // two pieces at checkout.
+          const inBag = readCart().some(
+            (row) =>
+              row.productId === item.productId &&
+              row.variantId === item.variantId,
+          );
+          if (!inBag) addToCart(item);
+          setBuying(true);
+          router.push('/checkout');
+          return;
+        }
+
+        addToCart(item);
         setAdded(true);
       }}
     >
@@ -185,13 +207,36 @@ export function AddToCart({
         </div>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={!canAdd}
-        className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        {soldOut ? 'Out of stock' : added ? 'Added to bag' : 'Add to bag'}
-      </button>
+      {soldOut ? (
+        <button
+          type="submit"
+          disabled
+          className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Out of stock
+        </button>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="submit"
+            name="intent"
+            value="add"
+            disabled={!canAdd || buying}
+            className="h-12 border border-ink bg-white text-xs font-semibold tracking-[0.18em] text-ink uppercase transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-ink"
+          >
+            {added ? 'Added to bag' : 'Add to bag'}
+          </button>
+          <button
+            type="submit"
+            name="intent"
+            value="buy"
+            disabled={!canAdd || buying}
+            className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {buying ? 'Going to checkout…' : 'Buy now'}
+          </button>
+        </div>
+      )}
     </form>
   );
 }
