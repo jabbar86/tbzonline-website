@@ -86,7 +86,6 @@ export function AddToCart({
           slug: product.slug,
           name: product.name,
           price: variant?.priceOverride ?? product.sellingPrice,
-          compareAt: product.compareAtPrice,
           qty: 1,
           image: product.thumbnail,
           variantId: variant?.id,

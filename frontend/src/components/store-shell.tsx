@@ -47,10 +47,7 @@ export async function StoreShell({ children }: { children: ReactNode }) {
       <Navbar unread={notifications.unread} />
       <div className="flex-1">{children}</div>
       <Footer settings={settings} signedIn={signedIn} />
-      <CartDrawer
-        shippingFee={settings?.shippingFee ?? 99}
-        freeShippingAbove={settings?.freeShippingAbove ?? 1999}
-      />
+      <CartDrawer />
     </div>
   );
 }

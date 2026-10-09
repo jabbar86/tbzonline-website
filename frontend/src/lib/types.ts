@@ -115,8 +115,6 @@ export interface CartItem {
   slug: string;
   name: string;
   price: string;
-  /** The struck-through price at the time it was added; older carts lack it. */
-  compareAt?: string | null;
   qty: number;
   image: string | null;
   variantId?: string;
