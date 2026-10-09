@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { applyCoupon, placeOrder } from '@/app/actions/checkout';
 import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
-import { useCart, writeCart } from '@/lib/cart';
+import { useCart, useCartSync, writeCart } from '@/lib/cart';
 import type { Address } from '@/lib/types';
 import { openCashfreeCheckout } from '@/lib/cashfree';
 
@@ -55,6 +55,7 @@ export function CheckoutForm({
   codAdvance: number;
 }) {
   const { items, subtotal } = useCart();
+  useCartSync();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string }>();
   const [pending, setPending] = useState(false);

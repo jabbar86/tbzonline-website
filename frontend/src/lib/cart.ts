@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { CartItem } from './types';
+import { currentCartProducts } from '@/app/actions/cart';
+import type { CartItem, ProductDetail } from './types';
 
 const STORAGE_KEY = 'tbz_cart';
 
@@ -90,4 +91,76 @@ export function useCart() {
   );
 
   return { items, count, subtotal, setItems };
+}
+
+const same = (left?: string | null, right?: string | null) =>
+  (left ?? '').trim().toLowerCase() === (right ?? '').trim().toLowerCase();
+
+/**
+ * Brings the bag up to date with the live catalog: current price and
+ * compare-at price, and the size's current variant id. A size that was
+ * re-saved in the admin, or a line added before prices were stored, no
+ * longer shows stale numbers or fails at checkout, and two lines that now
+ * point at the same size are merged. Gone products and sizes are dropped,
+ * since checkout would refuse them anyway.
+ */
+export async function syncCart(): Promise<void> {
+  const items = readCart();
+  if (items.length === 0) return;
+
+  let products: Record<string, ProductDetail | null>;
+  try {
+    products = await currentCartProducts(items.map((item) => item.slug));
+  } catch {
+    return;
+  }
+
+  const next: CartItem[] = [];
+  for (const item of items) {
+    const product = products[item.slug];
+    let line: CartItem | null = item;
+
+    if (product === null) {
+      line = null;
+    } else if (product) {
+      const variants = product.variants ?? [];
+      const variant =
+        variants.find((row) => row.id === item.variantId) ??
+        variants.find((row) => same(row.size, item.size)) ??
+        null;
+
+      if (variants.length > 0 && !variant) {
+        line = null;
+      } else {
+        line = {
+          ...item,
+          productId: product.id,
+          name: product.name,
+          price: variant?.priceOverride ?? product.sellingPrice,
+          compareAt: product.compareAtPrice,
+          variantId: variant?.id,
+          size: variant?.size ?? item.size ?? null,
+          color: variant?.color ?? item.color ?? null,
+        };
+      }
+    }
+
+    if (!line) continue;
+    const twin = next.find(
+      (row) =>
+        row.productId === line.productId && row.variantId === line.variantId,
+    );
+    if (twin) twin.qty += line.qty;
+    else next.push(line);
+  }
+
+  // Only when something changed, so an up-to-date bag does not re-render.
+  if (JSON.stringify(next) !== JSON.stringify(readCart())) writeCart(next);
+}
+
+/** Runs syncCart once when a page that shows the bag mounts. */
+export function useCartSync(): void {
+  useEffect(() => {
+    void syncCart();
+  }, []);
 }

@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/format';
-import { readCart, useCart, writeCart } from '@/lib/cart';
+import { readCart, useCart, useCartSync, writeCart } from '@/lib/cart';
 
 export default function CartPage() {
   const { items, subtotal } = useCart();
+  useCartSync();
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-5 sm:py-12">

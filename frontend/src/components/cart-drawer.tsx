@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getRecommendations } from '@/app/actions/recommendations';
-import { onCartDrawerOpen, setCartQty, useCart } from '@/lib/cart';
+import { onCartDrawerOpen, setCartQty, syncCart, useCart } from '@/lib/cart';
 import { formatCurrency } from '@/lib/format';
 import type { CartItem, ProductCard } from '@/lib/types';
 
@@ -46,6 +46,7 @@ export function CartDrawer({
       if (event.key === 'Escape') setOpenedOn(null);
     };
     window.addEventListener('keydown', onKey);
+    void syncCart();
 
     if (recommended === null) {
       getRecommendations()
