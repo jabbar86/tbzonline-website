@@ -37,6 +37,38 @@ export function addToCart(item: CartItem): void {
   writeCart(items);
 }
 
+const OPEN_EVENT = 'tbz-cart-open';
+
+/** Slides the cart drawer in from wherever it is mounted (the store shell). */
+export function openCartDrawer(): void {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function onCartDrawerOpen(listener: () => void): () => void {
+  window.addEventListener(OPEN_EVENT, listener);
+  return () => window.removeEventListener(OPEN_EVENT, listener);
+}
+
+function sameLine(row: CartItem, productId: string, variantId?: string) {
+  return row.productId === productId && row.variantId === variantId;
+}
+
+/** Sets a line's quantity; 0 or less removes the line. */
+export function setCartQty(
+  productId: string,
+  variantId: string | undefined,
+  qty: number,
+): void {
+  const items = readCart();
+  writeCart(
+    qty <= 0
+      ? items.filter((row) => !sameLine(row, productId, variantId))
+      : items.map((row) =>
+          sameLine(row, productId, variantId) ? { ...row, qty } : row,
+        ),
+  );
+}
+
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>([]);
 

@@ -5,7 +5,7 @@ import { Bell, Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
 import { StoreSearch } from '@/components/store-search';
-import { useCart } from '@/lib/cart';
+import { openCartDrawer, useCart } from '@/lib/cart';
 
 const LINKS = [
   { href: '/', label: 'Home' },
@@ -90,7 +90,17 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
           <Link href="/account" aria-label="Account" className="text-ink-soft hover:text-ink">
             <User className="size-5" />
           </Link>
-          <Link href="/cart" aria-label="Cart" className="relative text-ink-soft hover:text-ink">
+          <Link
+            href="/cart"
+            aria-label="Cart"
+            onClick={(event) => {
+              // The drawer is the quick view; /cart stays for a new tab.
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              openCartDrawer();
+            }}
+            className="relative text-ink-soft hover:text-ink"
+          >
             <ShoppingBag className="size-5" />
             {count > 0 ? (
               <span

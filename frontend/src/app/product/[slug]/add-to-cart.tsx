@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { SizeGuideButton } from '@/components/size-guide-button';
-import { addToCart, readCart } from '@/lib/cart';
+import { addToCart, openCartDrawer, readCart } from '@/lib/cart';
 import type { ProductDetail, SizeChart } from '@/lib/types';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -86,6 +86,7 @@ export function AddToCart({
           slug: product.slug,
           name: product.name,
           price: variant?.priceOverride ?? product.sellingPrice,
+          compareAt: product.compareAtPrice,
           qty: 1,
           image: product.thumbnail,
           variantId: variant?.id,
@@ -109,6 +110,7 @@ export function AddToCart({
 
         addToCart(item);
         setAdded(true);
+        openCartDrawer();
       }}
     >
       {colour ? (
