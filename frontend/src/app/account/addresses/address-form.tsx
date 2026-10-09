@@ -1,24 +1,18 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { createAddress, type AddressState } from '@/app/actions/account';
+import { AddressFields, EMPTY_ADDRESS } from '@/components/address-fields';
 
 const initial: AddressState = {};
 
 export function AddressForm() {
   const [state, action, pending] = useActionState(createAddress, initial);
+  const [draft, setDraft] = useState(EMPTY_ADDRESS);
 
   return (
-    <form action={action} className="mt-6 grid max-w-lg gap-4">
-      <Field name="fullName" label="Full name" required />
-      <Field name="phone" label="Phone" required />
-      <Field name="line1" label="Address" required />
-      <Field name="line2" label="Apartment (optional)" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="city" label="City" required />
-        <Field name="state" label="State" required />
-      </div>
-      <Field name="pincode" label="Pincode" required />
+    <form action={action} className="mt-6 flex max-w-lg flex-col gap-5">
+      <AddressFields value={draft} onChange={setDraft} />
       <label className="flex items-center gap-2 text-sm text-ink-soft">
         <input type="checkbox" name="isDefault" /> Default address
       </label>
@@ -33,26 +27,5 @@ export function AddressForm() {
         {pending ? 'Saving…' : 'Save address'}
       </button>
     </form>
-  );
-}
-
-function Field({
-  name,
-  label,
-  required,
-}: {
-  name: string;
-  label: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-xs font-semibold uppercase">
-      {label}
-      <input
-        name={name}
-        required={required}
-        className="h-11 border border-border-subtle bg-white px-3 text-sm font-normal normal-case"
-      />
-    </label>
   );
 }

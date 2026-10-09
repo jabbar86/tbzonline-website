@@ -8,28 +8,13 @@ import { formatCurrency } from '@/lib/format';
 import { useCart, useCartSync, writeCart } from '@/lib/cart';
 import type { Address } from '@/lib/types';
 import { openCashfreeCheckout } from '@/lib/cashfree';
+import {
+  AddressFields,
+  EMPTY_ADDRESS,
+  type AddressDraft,
+} from '@/components/address-fields';
 
 const NEW_ADDRESS = 'new';
-
-type AddressDraft = {
-  fullName: string;
-  phone: string;
-  line1: string;
-  line2: string;
-  city: string;
-  state: string;
-  pincode: string;
-};
-
-const EMPTY_DRAFT: AddressDraft = {
-  fullName: '',
-  phone: '',
-  line1: '',
-  line2: '',
-  city: '',
-  state: '',
-  pincode: '',
-};
 
 function toDraft(address: Address): AddressDraft {
   return {
@@ -69,7 +54,7 @@ export function CheckoutForm({
     preferred?.id ?? NEW_ADDRESS,
   );
   const [draft, setDraft] = useState<AddressDraft>(
-    preferred ? toDraft(preferred) : EMPTY_DRAFT,
+    preferred ? toDraft(preferred) : EMPTY_ADDRESS,
   );
 
   const usingNew = selectedId === NEW_ADDRESS;
@@ -90,8 +75,6 @@ export function CheckoutForm({
   // COD is confirmed by a small online advance; the rest is paid in cash.
   const advance = Math.min(codAdvance, total);
   const cod = method === 'cod';
-  const set = (key: keyof AddressDraft) => (value: string) =>
-    setDraft((current) => ({ ...current, [key]: value }));
 
   if (done) {
     return (
@@ -184,7 +167,7 @@ export function CheckoutForm({
                 checked={usingNew}
                 onChange={() => {
                   setSelectedId(NEW_ADDRESS);
-                  setDraft(EMPTY_DRAFT);
+                  setDraft(EMPTY_ADDRESS);
                 }}
               />
               Use a new address
@@ -194,56 +177,7 @@ export function CheckoutForm({
 
         {usingNew || addresses.length === 0 ? (
           <>
-            <Field
-              name="fullName"
-              label="Full name"
-              required
-              value={draft.fullName}
-              onChange={set('fullName')}
-            />
-            <Field
-              name="phone"
-              label="Phone"
-              required
-              value={draft.phone}
-              onChange={set('phone')}
-            />
-            <Field
-              name="line1"
-              label="Address"
-              required
-              value={draft.line1}
-              onChange={set('line1')}
-            />
-            <Field
-              name="line2"
-              label="Apartment, suite (optional)"
-              value={draft.line2}
-              onChange={set('line2')}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                name="city"
-                label="City"
-                required
-                value={draft.city}
-                onChange={set('city')}
-              />
-              <Field
-                name="state"
-                label="State"
-                required
-                value={draft.state}
-                onChange={set('state')}
-              />
-            </div>
-            <Field
-              name="pincode"
-              label="Pincode"
-              required
-              value={draft.pincode}
-              onChange={set('pincode')}
-            />
+            <AddressFields value={draft} onChange={setDraft} />
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="saveAddress" defaultChecked />
               Save this address
@@ -492,29 +426,3 @@ function SavedAddress({
   );
 }
 
-function Field({
-  name,
-  label,
-  required,
-  value,
-  onChange,
-}: {
-  name: string;
-  label: string;
-  required?: boolean;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-xs font-semibold tracking-wide uppercase">
-      {label}
-      <input
-        name={name}
-        required={required}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 border border-border-subtle bg-white px-3 text-sm font-normal normal-case"
-      />
-    </label>
-  );
-}
