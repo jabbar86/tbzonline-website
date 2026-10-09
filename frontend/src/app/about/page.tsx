@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HERO_IMAGE } from '@/lib/home-lookbook';
+import { getShopSettings } from '@/lib/settings';
 
 export const metadata: Metadata = {
   title: 'About us · TBZ Online',
@@ -23,7 +24,9 @@ const VALUES = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const settings = await getShopSettings();
+
   return (
     <main>
       <section className="border-b border-border-subtle bg-surface-warm">
@@ -44,7 +47,7 @@ export default function AboutPage() {
           <div className="relative aspect-[4/3] overflow-hidden bg-canvas lg:aspect-[5/4]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={HERO_IMAGE}
+              src={settings?.heroImage || HERO_IMAGE}
               alt="TBZ festive ethnic wear"
               className="size-full object-cover"
             />

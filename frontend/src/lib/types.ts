@@ -75,6 +75,8 @@ export interface ShopSettings {
   shippingFee: number;
   /** Paid online up front on a COD order and deducted from the cash due. */
   codAdvance?: number;
+  /** Admin-set homepage photo; absent means use HERO_IMAGE. */
+  heroImage?: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;

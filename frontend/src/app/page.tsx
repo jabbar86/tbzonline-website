@@ -85,7 +85,7 @@ export default async function HomePage() {
         <div className="relative min-h-[240px] sm:min-h-[320px] lg:min-h-[550px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={HERO_IMAGE}
+            src={settings?.heroImage || HERO_IMAGE}
             alt="TBZ festive ethnic wear"
             className="absolute inset-0 size-full object-cover"
           />

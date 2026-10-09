@@ -81,7 +81,7 @@ export default async function ShopPage({
       <section className="relative flex min-h-[220px] items-center justify-center overflow-hidden sm:min-h-[280px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={HERO_IMAGE}
+          src={settings?.heroImage || HERO_IMAGE}
           alt=""
           className="absolute inset-0 size-full object-cover"
         />
