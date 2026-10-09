@@ -8,7 +8,7 @@ import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
 import { ProductDescription } from './product-description';
-import { ProductGallery } from './product-gallery';
+import { ColourGallery, ProductColourProvider } from './product-colour';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
@@ -53,14 +53,23 @@ export default async function ProductPage({
   const images = [
     ...rows.filter((row) => row.isThumbnail),
     ...rows.filter((row) => !row.isThumbnail),
-  ].map((row) => row.url);
-  if (images.length === 0 && product.thumbnail) images.push(product.thumbnail);
+  ].map((row) => ({ url: row.url, color: row.color ?? null }));
+  if (images.length === 0 && product.thumbnail) {
+    images.push({ url: product.thumbnail, color: null });
+  }
+  // Open on a colour that can actually be bought.
+  const variants = product.variants ?? [];
+  const initialColour =
+    variants.find((variant) => variant.color && variant.stockQty > 0)?.color ??
+    variants.find((variant) => variant.color)?.color ??
+    null;
   const instagramHref = safeInstagramHref(product.instagramUrl);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+      <ProductColourProvider initial={initialColour}>
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <ProductGallery images={images} alt={product.name} />
+        <ColourGallery images={images} alt={product.name} />
 
       <div className="flex flex-col gap-6">
         <p className="text-xs tracking-[0.18em] text-accent-ink uppercase">
@@ -142,6 +151,7 @@ export default async function ProductPage({
         </section>
         </div>
       </div>
+      </ProductColourProvider>
     </main>
   );
 }

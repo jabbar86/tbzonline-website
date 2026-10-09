@@ -124,9 +124,16 @@ export async function syncCart(): Promise<void> {
       line = null;
     } else if (product) {
       const variants = product.variants ?? [];
+      // Same id, else the same colour and size, else (for a one-colour
+      // piece whose colour was renamed) the same size.
+      const oneColour =
+        new Set(variants.map((row) => (row.color ?? '').toLowerCase())).size <= 1;
       const variant =
         variants.find((row) => row.id === item.variantId) ??
-        variants.find((row) => same(row.size, item.size)) ??
+        variants.find(
+          (row) => same(row.size, item.size) && same(row.color, item.color),
+        ) ??
+        (oneColour ? variants.find((row) => same(row.size, item.size)) : null) ??
         null;
 
       if (variants.length > 0 && !variant) {

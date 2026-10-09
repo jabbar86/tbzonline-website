@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { SizeGuideButton } from '@/components/size-guide-button';
 import { addToCart, openCartDrawer, readCart } from '@/lib/cart';
+import { useProductColour } from './product-colour';
 import type { ProductDetail, SizeChart } from '@/lib/types';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -17,7 +18,23 @@ export function AddToCart({
   product: ProductDetail;
   sizeChart: SizeChart;
 }) {
-  const variants = useMemo(() => product.variants ?? [], [product.variants]);
+  const allVariants = useMemo(
+    () => product.variants ?? [],
+    [product.variants],
+  );
+  // Each colour has its own sizes and stock (Black M is not Green M), so
+  // everything below works on the picked colour's rows.
+  const colours = useMemo(() => uniqueColours(allVariants), [allVariants]);
+  const [picked, setPicked] = useProductColour();
+  const colour =
+    colours.find((item) => same(item, picked ?? '')) ?? colours[0] ?? null;
+  const variants = useMemo(
+    () =>
+      colour
+        ? allVariants.filter((variant) => same(variant.color ?? '', colour))
+        : allVariants,
+    [allVariants, colour],
+  );
 
   // Every size the product is made in, and the subset that can actually be
   // bought. They were previously the same list, so a size with no stock was
@@ -28,7 +45,6 @@ export function AddToCart({
     [variants],
   );
   const sizeOptions = useMemo(() => displaySizes(allSizes), [allSizes]);
-  const colour = variants.find((row) => row.color)?.color ?? null;
 
   // The merchant's own low-stock threshold, so "selling fast" means the same
   // thing here as it does in the admin's alerts.
@@ -59,7 +75,8 @@ export function AddToCart({
 
   const variant = pickVariant(variants, size);
   const needsSize = allSizes.length > 0;
-  const soldOut = needsSize && inStockSizes.length === 0;
+  const soldOut =
+    variants.length > 0 && !variants.some((row) => row.stockQty > 0);
   const selectedLow = Boolean(
     size && variant && variant.stockQty > 0 && variant.stockQty < lowAt,
   );
@@ -68,7 +85,8 @@ export function AddToCart({
   const canAdd = soldOut
     ? false
     : !needsSize
-      ? true
+      ? // A colour without sizes still needs a row with stock to sell from.
+        variants.length === 0 || Boolean(variant)
       : // No size picked must not quietly mean "the first one in stock".
         Boolean(size && variant && variant.stockQty > 0);
 
@@ -113,7 +131,73 @@ export function AddToCart({
         openCartDrawer();
       }}
     >
-      {colour ? (
+      {colours.length > 1 ? (
+        <div>
+          <p
+            id="product-colour-label"
+            className="text-xs font-semibold tracking-wide uppercase"
+          >
+            Colour: <span className="font-normal normal-case">{colour}</span>
+          </p>
+          <div
+            className="mt-3 flex flex-wrap gap-3"
+            role="radiogroup"
+            aria-labelledby="product-colour-label"
+          >
+            {colours.map((option) => {
+              const selected = same(option, colour ?? '');
+              const available = allVariants.some(
+                (row) => same(row.color ?? '', option) && row.stockQty > 0,
+              );
+
+              return (
+                <label
+                  key={option}
+                  title={available ? option : `${option} (sold out)`}
+                  className="relative cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name="colour"
+                    value={option}
+                    checked={selected}
+                    onChange={() => {
+                      setPicked(option);
+                      // A size picked in one colour may be sold out in this
+                      // one; and the "added" note belongs to the old choice.
+                      const stillThere = allVariants.some(
+                        (row) =>
+                          same(row.color ?? '', option) &&
+                          same(row.size ?? '', size) &&
+                          row.stockQty > 0,
+                      );
+                      if (!stillThere) setSize('');
+                      setAdded(false);
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    className={`block size-9 rounded-full border border-black/10 ring-2 ring-offset-2 transition-all peer-focus-visible:ring-accent-ink ${
+                      selected ? 'ring-ink' : 'ring-transparent hover:ring-border-subtle'
+                    } ${available ? '' : 'opacity-40'}`}
+                    style={{ background: swatch(option) }}
+                  />
+                  {!available ? (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 top-1/2 h-px -rotate-45 bg-ink-muted"
+                    />
+                  ) : null}
+                  <span className="sr-only">
+                    {option}
+                    {available ? '' : ' (sold out)'}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : colour ? (
         <p className="flex items-center gap-2 text-sm text-ink-soft">
           <span
             className="size-4 rounded-full border border-black/10"
@@ -189,7 +273,9 @@ export function AddToCart({
           </div>
           {soldOut ? (
             <p className="mt-2 text-xs text-ink-muted">
-              Every size is out of stock at the moment.
+              {colours.length > 1
+                ? `Every size in ${colour} is out of stock at the moment.`
+                : 'Every size is out of stock at the moment.'}
             </p>
           ) : selectedLow ? (
             <p className="mt-2 text-xs font-semibold text-accent-ink">
@@ -241,6 +327,15 @@ export function AddToCart({
       )}
     </form>
   );
+}
+
+function uniqueColours(variants: Variant[]) {
+  const seen = new Map<string, string>();
+  for (const variant of variants) {
+    const value = variant.color?.trim();
+    if (value && !seen.has(value.toLowerCase())) seen.set(value.toLowerCase(), value);
+  }
+  return [...seen.values()];
 }
 
 function uniqueSizes(variants: Variant[]) {

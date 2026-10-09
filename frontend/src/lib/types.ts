@@ -34,7 +34,12 @@ export interface ProductDetail extends ProductCard {
   fabricType: string | null;
   collection: string | null;
   trackInventory: boolean;
-  images: { id: string; url: string; isThumbnail: boolean }[];
+  images: {
+    id: string;
+    url: string;
+    isThumbnail: boolean;
+    color?: string | null;
+  }[];
   variants: {
     id: string;
     size: string | null;
