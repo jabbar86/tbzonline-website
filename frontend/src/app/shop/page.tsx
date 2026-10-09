@@ -84,6 +84,7 @@ export default async function ShopPage({
           src={settings?.heroImage || HERO_IMAGE}
           alt=""
           className="absolute inset-0 size-full object-cover"
+          style={{ objectPosition: settings?.heroFocus ?? undefined }}
         />
         <div className="absolute inset-0 bg-ink/45" />
         <div className="relative px-4 py-12 text-center text-white">

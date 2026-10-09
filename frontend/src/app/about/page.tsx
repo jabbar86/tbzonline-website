@@ -50,6 +50,7 @@ export default async function AboutPage() {
               src={settings?.heroImage || HERO_IMAGE}
               alt="TBZ festive ethnic wear"
               className="size-full object-cover"
+              style={{ objectPosition: settings?.heroFocus ?? undefined }}
             />
           </div>
         </div>

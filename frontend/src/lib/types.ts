@@ -82,6 +82,10 @@ export interface ShopSettings {
   codAdvance?: number;
   /** Admin-set homepage photo; absent means use HERO_IMAGE. */
   heroImage?: string | null;
+  /** CSS object-position keeping the first photo's subject in view. */
+  heroFocus?: string | null;
+  /** Up to four homepage photos, rotated, each with its focus point. */
+  heroSlides?: { url: string; position: string }[];
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;

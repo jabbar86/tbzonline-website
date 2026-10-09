@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HeroSlideshow } from '@/components/hero-slideshow';
 import { ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { CategoryCircles } from '@/components/category-circles';
 import { ProductCard } from '@/components/product-card';
@@ -83,11 +84,13 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="relative min-h-[240px] sm:min-h-[320px] lg:min-h-[550px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={settings?.heroImage || HERO_IMAGE}
+          <HeroSlideshow
+            slides={
+              settings?.heroSlides?.length
+                ? settings.heroSlides
+                : [{ url: HERO_IMAGE, position: '50% 50%' }]
+            }
             alt="TBZ festive ethnic wear"
-            className="absolute inset-0 size-full object-cover"
           />
         </div>
       </section>
