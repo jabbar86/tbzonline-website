@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
+import { safeInstagramHref } from '@/lib/safe-url';
 import { resolveSizeChart } from '@/lib/size-chart';
 import { SESSION_COOKIE } from '@/lib/session';
 import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
@@ -21,7 +22,7 @@ export default async function ProductPage({
 
   let product: ProductDetail;
   try {
-    product = await publicFetch<ProductDetail>(`/store/products/${slug}`);
+    product = await publicFetch<ProductDetail>(`/store/products/${encodeURIComponent(slug)}`);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
@@ -40,7 +41,7 @@ export default async function ProductPage({
         ).catch(() => ({ rows: [] as { productId: string }[] }))
       : Promise.resolve({ rows: [] as { productId: string }[] }),
     publicFetch<{ rows: ProductReview[] }>(
-      `/store/products/${slug}/reviews`,
+      `/store/products/${encodeURIComponent(slug)}/reviews`,
     ).catch(() => ({ rows: [] as ProductReview[] })),
     publicFetch<ShopSettings>('/store/settings').catch(() => null),
   ]);
@@ -51,6 +52,7 @@ export default async function ProductPage({
     product.images?.find((row) => row.isThumbnail)?.url ??
     product.images?.[0]?.url ??
     product.thumbnail;
+  const instagramHref = safeInstagramHref(product.instagramUrl);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
@@ -92,9 +94,9 @@ export default async function ProductPage({
             </div>
           ) : null}
         </dl>
-        {product.instagramUrl ? (
+        {instagramHref ? (
           <a
-            href={product.instagramUrl}
+            href={instagramHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex w-fit items-center gap-2 text-sm text-accent-ink hover:underline"

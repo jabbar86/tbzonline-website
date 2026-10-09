@@ -19,7 +19,7 @@ export async function fetchReviewEligibility(
 ): Promise<ReviewEligibility | null> {
   try {
     return await apiFetch<ReviewEligibility>(
-      `/store/products/${slug}/review-eligibility`,
+      `/store/products/${encodeURIComponent(slug)}/review-eligibility`,
       { method: 'GET' },
       { authRedirect: false },
     );
@@ -41,7 +41,7 @@ export async function submitReview(
   }
 
   try {
-    await apiFetch(`/store/products/${slug}/reviews`, {
+    await apiFetch(`/store/products/${encodeURIComponent(slug)}/reviews`, {
       method: 'POST',
       body: JSON.stringify({ rating, body: body || undefined }),
     });

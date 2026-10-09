@@ -4,6 +4,7 @@ import {
   markNotificationsRead,
 } from '@/app/actions/notifications';
 import { formatDate } from '@/lib/format';
+import { safeHref } from '@/lib/safe-url';
 import type { AppNotification } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -79,8 +80,9 @@ function Row({ notification }: { notification: AppNotification }) {
     </div>
   );
 
-  return notification.link ? (
-    <Link href={notification.link} className="block hover:opacity-90">
+  const href = safeHref(notification.link);
+  return href ? (
+    <Link href={href} className="block hover:opacity-90">
       {body}
     </Link>
   ) : (

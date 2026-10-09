@@ -22,8 +22,24 @@ export function googleMapsEmbedUrl(address: string): string {
   return `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
 }
 
+const WHATSAPP_HOSTS = new Set([
+  'wa.me',
+  'api.whatsapp.com',
+  'whatsapp.com',
+  'www.whatsapp.com',
+]);
+
+/** The admin-set chat link, if it is an https WhatsApp URL; else our own. */
 export function whatsappChatUrl(value?: string | null): string {
-  if (value && /(whatsapp\.com|wa\.me)\//i.test(value)) return value;
+  if (!value) return WHATSAPP_CHAT_URL;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' && WHATSAPP_HOSTS.has(url.hostname)) {
+      return url.toString();
+    }
+  } catch {
+    // fall through
+  }
   return WHATSAPP_CHAT_URL;
 }
 

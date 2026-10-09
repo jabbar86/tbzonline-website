@@ -31,6 +31,7 @@ export function LoginForm({ next }: { next?: string }) {
           label="Password"
           autoComplete="current-password"
         />
+        <Turnstile resetKey={state} />
         {state.error && !hideResend ? (
           <p className="text-sm text-red-700" role="alert">
             {state.error}

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { ClearBagOnPaid } from './clear-bag';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { safeHref } from '@/lib/safe-url';
 import {
   EXCHANGE_WINDOW_DAYS,
   getShopSettings,
@@ -375,7 +376,9 @@ function Tracking({ shipments }: { shipments: OrderShipment[] }) {
       <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
         Tracking
       </p>
-      {shipments.map((shipment) => (
+      {shipments.map((shipment) => {
+        const trackingHref = safeHref(shipment.trackingUrl);
+        return (
         <div key={shipment.id} className="flex flex-col gap-1.5">
           <p className="text-sm">
             {shipment.courierPartner ?? 'Courier'}
@@ -391,9 +394,9 @@ function Tracking({ shipments }: { shipments: OrderShipment[] }) {
               Dispatched {formatDate(shipment.dispatchedAt)}
             </p>
           ) : null}
-          {shipment.trackingUrl ? (
+          {trackingHref ? (
             <a
-              href={shipment.trackingUrl}
+              href={trackingHref}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1 inline-flex h-10 w-fit items-center bg-ink px-4 text-xs font-semibold tracking-[0.16em] text-white uppercase"
@@ -402,7 +405,8 @@ function Tracking({ shipments }: { shipments: OrderShipment[] }) {
             </a>
           ) : null}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

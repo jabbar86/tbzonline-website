@@ -1,8 +1,8 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ApiError, publicFetch } from '@/lib/api';
+import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import {
   isValidEmail,
   isValidPhone,
@@ -20,6 +20,15 @@ function turnstileHeaders(formData: FormData): Record<string, string> {
   return token ? { 'x-turnstile-token': token } : {};
 }
 
+/**
+ * The visitor's IP, so the API rate-limits per person rather than per
+ * storefront server. Vercel sets x-forwarded-for; the first entry is the client.
+ */
+async function clientIpHeaders(): Promise<Record<string, string>> {
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim();
+  return ip ? { 'x-client-ip': ip } : {};
+}
+
 export interface AuthState {
   error?: string;
   message?: string;
@@ -34,21 +43,38 @@ export interface AuthState {
   };
 }
 
-/** Only same-site paths, so ?next cannot bounce people to another site. */
+/**
+ * Only same-site paths, so ?next cannot bounce people to another site.
+ * Resolving against a dummy origin catches `//evil.com`, and backslashes and
+ * control characters are refused outright because browsers treat `/\evil.com`
+ * as protocol-relative.
+ */
 function safeNext(value: FormDataEntryValue | null): string {
   const next = typeof value === 'string' ? value : '';
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  if (!next || /[\\\x00-\x1f\x7f]/.test(next)) return '/';
+  try {
+    const url = new URL(next, 'http://local.invalid');
+    if (url.origin !== 'http://local.invalid') return '/';
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return '/';
+  }
 }
 
 async function authenticate(
   path: string,
   body: Record<string, string>,
   next = '/',
+  extraHeaders: Record<string, string> = {},
 ): Promise<AuthState> {
   try {
     const response = await fetch(`${apiBaseUrl()}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(await clientIpHeaders()),
+        ...extraHeaders,
+      },
       body: JSON.stringify(body),
       cache: 'no-store',
     });
@@ -110,7 +136,10 @@ export async function register(
   try {
     const result = await publicFetch<AuthState>('/store/auth/register', {
       method: 'POST',
-      headers: turnstileHeaders(formData),
+      headers: {
+        ...(await clientIpHeaders()),
+        ...turnstileHeaders(formData),
+      },
       body: JSON.stringify({
         email,
         password,
@@ -137,6 +166,7 @@ export async function verifyEmail(
   try {
     const result = await publicFetch<AuthState>('/store/auth/verify-email', {
       method: 'POST',
+      headers: await clientIpHeaders(),
       body: JSON.stringify(
         compact({
           tokenHash: String(formData.get('tokenHash') ?? ''),
@@ -164,7 +194,10 @@ export async function resendVerification(
       '/store/auth/resend-verification',
       {
         method: 'POST',
-        headers: turnstileHeaders(formData),
+        headers: {
+        ...(await clientIpHeaders()),
+        ...turnstileHeaders(formData),
+      },
         body: JSON.stringify({
           email: String(formData.get('email') ?? '').trim(),
         }),
@@ -189,10 +222,16 @@ export async function login(
       password: String(formData.get('password') ?? ''),
     },
     safeNext(formData.get('next')),
+    turnstileHeaders(formData),
   );
 }
 
 export async function logout() {
+  // Ends the session on the server too, so a copied token stops working.
+  // Best effort: the cookie is cleared regardless.
+  await apiFetch('/store/auth/logout', { method: 'POST' }, { authRedirect: false }).catch(
+    () => undefined,
+  );
   (await cookies()).delete(SESSION_COOKIE);
   redirect('/');
 }
@@ -204,7 +243,10 @@ export async function forgotPassword(
   try {
     const result = await publicFetch<AuthState>('/store/auth/forgot-password', {
       method: 'POST',
-      headers: turnstileHeaders(formData),
+      headers: {
+        ...(await clientIpHeaders()),
+        ...turnstileHeaders(formData),
+      },
       body: JSON.stringify({
         email: String(formData.get('email') ?? '').trim(),
       }),
@@ -239,6 +281,7 @@ export async function resetPassword(
   try {
     const result = await publicFetch<AuthState>('/store/auth/reset-password', {
       method: 'POST',
+      headers: await clientIpHeaders(),
       body: JSON.stringify({
         ...compact({
           token: String(formData.get('token') ?? ''),

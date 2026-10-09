@@ -4,6 +4,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { InstagramIcon } from '@/components/instagram-icon';
 import { WhatsAppIcon } from '@/components/whatsapp-icon';
+import { safeHref } from '@/lib/safe-url';
 import {
   CUSTOMER_CARE_PHONE,
   STORE_ADDRESS,
@@ -151,12 +152,14 @@ function SocialLinks({
   instagramUrl?: string | null;
   facebookUrl?: string | null;
 }) {
+  const instagramHref = safeHref(instagramUrl);
+  const facebookHref = safeHref(facebookUrl);
   const links = [
-    instagramUrl
-      ? { href: instagramUrl, label: 'Instagram', icon: InstagramIcon }
+    instagramHref
+      ? { href: instagramHref, label: 'Instagram', icon: InstagramIcon }
       : null,
-    facebookUrl
-      ? { href: facebookUrl, label: 'Facebook', icon: FacebookIcon }
+    facebookHref
+      ? { href: facebookHref, label: 'Facebook', icon: FacebookIcon }
       : null,
   ].filter((link): link is NonNullable<typeof link> => Boolean(link));
 

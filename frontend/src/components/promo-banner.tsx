@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { safeHref } from '@/lib/safe-url';
 import type { ShopBanner, ShopBannerSlide } from '@/lib/types';
 
 export function PromoBanner({ banner }: { banner: ShopBanner }) {
@@ -74,7 +75,7 @@ function PromoCarousel({ slides }: { slides: ShopBannerSlide[] }) {
 }
 
 function Slide({ slide }: { slide: ShopBannerSlide }) {
-  const href = safeHref(slide.linkUrl);
+  const href = safeHref(slide.linkUrl) ?? '/shop';
   const hasCopy = Boolean(slide.headline || slide.subtext);
 
   return (
@@ -102,20 +103,4 @@ function Slide({ slide }: { slide: ShopBannerSlide }) {
       ) : null}
     </Link>
   );
-}
-
-function safeHref(url: string | null | undefined): string {
-  const value = url?.trim() ?? '';
-  if (value.startsWith('/') && !value.startsWith('//')) return value;
-
-  try {
-    const parsed = new URL(value);
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      return value;
-    }
-  } catch {
-    // fall through
-  }
-
-  return '/shop';
 }

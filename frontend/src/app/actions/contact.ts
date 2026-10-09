@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { ApiError, apiFetch } from '@/lib/api';
 
 export interface ContactState {
@@ -27,6 +28,7 @@ export async function sendContactMessage(
       '/store/contact',
       {
         method: 'POST',
+        headers: await clientIpHeaders(),
         body: JSON.stringify({
           message,
           ...(field('name') ? { name: field('name') } : {}),
@@ -47,4 +49,10 @@ export async function sendContactMessage(
           : 'We could not send your message. Please try again.',
     };
   }
+}
+
+/** The visitor's IP, for the API's per-IP limit on contact messages. */
+async function clientIpHeaders(): Promise<Record<string, string>> {
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim();
+  return ip ? { 'x-client-ip': ip } : {};
 }

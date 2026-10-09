@@ -90,7 +90,9 @@ export async function addWishlistItem(productId: string) {
 }
 
 export async function removeWishlistItem(productId: string) {
-  await apiFetch(`/store/wishlist/${productId}`, { method: 'DELETE' });
+  await apiFetch(`/store/wishlist/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  });
   revalidatePath('/account/wishlist');
 }
 
@@ -112,7 +114,7 @@ export async function toggleWishlist(
   try {
     if (wishlisted) {
       await apiFetch(
-        `/store/wishlist/${productId}`,
+        `/store/wishlist/${encodeURIComponent(productId)}`,
         { method: 'DELETE' },
         { authRedirect: false },
       );
