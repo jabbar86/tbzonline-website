@@ -295,6 +295,8 @@ function swatch(name: string): string {
     grey: '#8a8680',
     gray: '#8a8680',
     brown: '#6b4a32',
+    camel: '#c8956c',
+    sand: '#d4a574',
   };
   return map[key] ?? '#c4956b';
 }
