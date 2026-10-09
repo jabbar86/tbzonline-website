@@ -9,7 +9,7 @@ import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
 import { ProductDescription } from './product-description';
-import { ProductImage } from './product-image';
+import { ProductGallery } from './product-gallery';
 import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
@@ -48,16 +48,19 @@ export default async function ProductPage({
 
   const sizeChart = resolveSizeChart(settings?.sizeChart);
 
-  const image =
-    product.images?.find((row) => row.isThumbnail)?.url ??
-    product.images?.[0]?.url ??
-    product.thumbnail;
+  // The chosen thumbnail first, then the rest in their saved order.
+  const rows = product.images ?? [];
+  const images = [
+    ...rows.filter((row) => row.isThumbnail),
+    ...rows.filter((row) => !row.isThumbnail),
+  ].map((row) => row.url);
+  if (images.length === 0 && product.thumbnail) images.push(product.thumbnail);
   const instagramHref = safeInstagramHref(product.instagramUrl);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <ProductImage src={image} alt={product.name} />
+        <ProductGallery images={images} alt={product.name} />
 
       <div className="flex flex-col gap-6">
         <p className="text-xs tracking-[0.18em] text-accent-ink uppercase">
