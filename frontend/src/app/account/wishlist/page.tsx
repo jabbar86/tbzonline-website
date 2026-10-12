@@ -3,6 +3,7 @@ import { removeWishlistItem } from '@/app/actions/account';
 import { apiFetch } from '@/lib/api';
 import type { WishlistRow } from '@/lib/types';
 import { Price } from '@/components/price';
+import { Photo } from '@/components/photo';
 
 export default async function WishlistPage() {
   const { rows } = await apiFetch<{ rows: WishlistRow[] }>('/store/wishlist');
@@ -35,12 +36,13 @@ export default async function WishlistPage() {
                 href={row.product ? `/product/${row.product.slug}` : '/shop'}
                 className="group block"
               >
-                <div className="aspect-[3/4] overflow-hidden bg-surface-warm">
+                <div className="relative aspect-[3/4] overflow-hidden bg-surface-warm">
                   {row.product?.thumbnail ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Photo
                       src={row.product.thumbnail}
                       alt={row.product.name}
+                      fill
+                      sizes="(min-width: 1024px) 25vw, 50vw"
                       className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (

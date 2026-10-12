@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { safeHref } from '@/lib/safe-url';
 import type { ShopBanner, ShopBannerSlide } from '@/lib/types';
+import { Photo } from '@/components/photo';
 
 export function PromoBanner({ banner }: { banner: ShopBanner }) {
   const slides = banner.enabled ? (banner.slides ?? []) : [];
@@ -80,11 +81,13 @@ function Slide({ slide }: { slide: ShopBannerSlide }) {
 
   return (
     <Link href={href} className="relative block overflow-hidden bg-surface-warm">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Photo
         src={slide.imageUrl}
         alt={slide.headline || 'Sale banner'}
-        className="max-h-[420px] w-full object-cover sm:max-h-[480px]"
+        width={1920}
+        height={720}
+        sizes="100vw"
+        className="h-auto max-h-[420px] w-full object-cover sm:max-h-[480px]"
       />
       {hasCopy ? (
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/55 to-transparent px-4 py-6 sm:px-8 sm:py-10">

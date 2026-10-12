@@ -2,6 +2,7 @@
 
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Photo } from '@/components/photo';
 
 const SCALES = [1, 1.75, 2.5];
 
@@ -53,7 +54,7 @@ export function ProductImage({
     <div className="relative">
       <div
         ref={frame}
-        className="aspect-[3/4] overflow-hidden bg-surface-warm"
+        className="relative aspect-[3/4] overflow-hidden bg-surface-warm"
         onClick={(event) => {
           setOriginFromPoint(event.clientX, event.clientY);
           if (level === 0) zoomIn();
@@ -63,10 +64,14 @@ export function ProductImage({
           if (level > 0) setOriginFromPoint(event.clientX, event.clientY);
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Photo
           src={src}
           alt={alt}
+          fill
+          // Customers zoom up to 2.5x, so take a larger, sharper copy.
+          sizes="(min-width: 1024px) 60vw, 100vw"
+          quality={90}
+          priority
           draggable={false}
           className="size-full object-cover select-none"
           style={{

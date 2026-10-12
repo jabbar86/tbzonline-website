@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ProductCard as ProductCardType } from '@/lib/types';
 import { Price } from '@/components/price';
+import { Photo } from '@/components/photo';
 
 export function ProductCard({
   product,
@@ -21,10 +22,11 @@ export function ProductCard({
     <Link href={href} className="group flex flex-col gap-3">
       <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-surface-warm">
         {product.thumbnail ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Photo
             src={product.thumbnail}
             alt={product.name}
+            fill
+            sizes="(min-width: 1024px) 25vw, 50vw"
             className={`size-full object-cover transition-transform duration-500 group-hover:scale-105 ${
               soldOut ? 'opacity-55 grayscale' : ''
             }`}

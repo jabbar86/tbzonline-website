@@ -8,6 +8,7 @@ import { getRecommendations } from '@/app/actions/recommendations';
 import { onCartDrawerOpen, setCartQty, syncCart, useCart } from '@/lib/cart';
 import { formatCurrency } from '@/lib/format';
 import type { CartItem, ProductCard } from '@/lib/types';
+import { Photo } from '@/components/photo';
 
 /** The struck-through price, only when it is really above the selling one. */
 function wasPrice(item: CartItem): number | null {
@@ -129,14 +130,15 @@ export function CartDrawer({
                 >
                   <Link
                     href={`/product/${item.slug}`}
-                    className="h-24 w-[4.5rem] shrink-0 overflow-hidden bg-surface-warm"
+                    className="relative h-24 w-[4.5rem] shrink-0 overflow-hidden bg-surface-warm"
                   >
                     {item.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Photo
                         src={item.image}
                         alt=""
-                        className="size-full object-cover"
+                        fill
+                        sizes="72px"
+                        className="object-cover"
                       />
                     ) : null}
                   </Link>
@@ -188,13 +190,14 @@ export function CartDrawer({
                         href={`/product/${product.slug}`}
                         className="block border border-border-subtle bg-white"
                       >
-                        <div className="aspect-[3/4] overflow-hidden bg-surface-warm">
+                        <div className="relative aspect-[3/4] overflow-hidden bg-surface-warm">
                           {product.thumbnail ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <Photo
                               src={product.thumbnail}
                               alt=""
-                              className="size-full object-cover"
+                              fill
+                              sizes="144px"
+                              className="object-cover"
                             />
                           ) : null}
                         </div>

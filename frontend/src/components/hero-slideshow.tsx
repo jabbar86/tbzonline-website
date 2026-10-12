@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Photo } from '@/components/photo';
 
 export type HeroSlide = { url: string; position: string };
 
@@ -43,15 +44,16 @@ export function HeroSlideshow({
       onMouseLeave={() => setPaused(false)}
     >
       {slides.map((slide, at) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Photo
           key={slide.url}
           src={slide.url}
           alt={at === index ? alt : ''}
           aria-hidden={at !== index}
+          fill
+          sizes="(min-width: 1024px) 50vw, 100vw"
           // The first photo is the one that paints first; the rest can wait.
-          loading={at === 0 ? 'eager' : 'lazy'}
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${
+          priority={at === 0}
+          className={`object-cover transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${
             at === index ? 'opacity-100' : 'opacity-0'
           }`}
           style={{ objectPosition: slide.position }}

@@ -9,6 +9,7 @@ import { ShopPagination } from './shop-pagination';
 import { CategorySelect, ColorFilter, SizeFilter } from './shop-sidebar';
 import { ShopToolbar } from './shop-toolbar';
 import { paramsFromRecord, shopHref } from './shop-query';
+import { Photo } from '@/components/photo';
 
 type ShopFilters = {
   total: number;
@@ -79,11 +80,13 @@ export default async function ShopPage({
       {shopBanner ? <PromoBanner banner={shopBanner} /> : null}
 
       <section className="relative flex min-h-[220px] items-center justify-center overflow-hidden sm:min-h-[280px]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Photo
           src={settings?.heroImage || HERO_IMAGE}
           alt=""
-          className="absolute inset-0 size-full object-cover"
+          fill
+          sizes="100vw"
+          priority
+          className="object-cover"
           style={{ objectPosition: settings?.heroFocus ?? undefined }}
         />
         <div className="absolute inset-0 bg-ink/45" />

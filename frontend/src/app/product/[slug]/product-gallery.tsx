@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ProductImage } from './product-image';
+import { Photo } from '@/components/photo';
 
 /** Horizontal travel, in px, that counts as a swipe rather than a tap. */
 const SWIPE_PX = 40;
@@ -81,18 +82,18 @@ export function ProductGallery({
             aria-label={`Show photo ${position + 1}`}
             aria-current={position === index}
             onClick={() => setIndex(position)}
-            className={`aspect-[3/4] overflow-hidden border-2 bg-surface-warm ${
+            className={`relative aspect-[3/4] overflow-hidden border-2 bg-surface-warm ${
               position === index
                 ? 'border-ink'
                 : 'border-transparent opacity-70 hover:opacity-100'
             }`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Photo
               src={src}
               alt=""
-              loading="lazy"
-              className="size-full object-cover"
+              fill
+              sizes="96px"
+              className="object-cover"
             />
           </button>
         ))}

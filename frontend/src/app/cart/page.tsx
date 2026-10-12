@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/format';
 import { readCart, useCart, useCartSync, writeCart } from '@/lib/cart';
+import { Photo } from '@/components/photo';
 
 export default function CartPage() {
   const { items, subtotal } = useCart();
@@ -25,10 +26,15 @@ export default function CartPage() {
               key={`${item.productId}-${item.variantId ?? 'base'}`}
               className="flex gap-4 border-b border-border-subtle pb-6"
             >
-              <div className="size-24 shrink-0 bg-surface-warm">
+              <div className="relative size-24 shrink-0 overflow-hidden bg-surface-warm">
                 {item.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.image} alt="" className="size-full object-cover" />
+                  <Photo
+                    src={item.image}
+                    alt=""
+                    fill
+                    sizes="96px"
+                    className="object-cover"
+                  />
                 ) : null}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">

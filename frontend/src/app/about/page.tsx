@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HERO_IMAGE } from '@/lib/home-lookbook';
 import { getShopSettings } from '@/lib/settings';
+import { Photo } from '@/components/photo';
 
 export const metadata: Metadata = {
   title: 'About us · TBZ Online',
@@ -45,11 +46,12 @@ export default async function AboutPage() {
             </p>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden bg-canvas lg:aspect-[5/4]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Photo
               src={settings?.heroImage || HERO_IMAGE}
               alt="TBZ festive ethnic wear"
-              className="size-full object-cover"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover"
               style={{ objectPosition: settings?.heroFocus ?? undefined }}
             />
           </div>
