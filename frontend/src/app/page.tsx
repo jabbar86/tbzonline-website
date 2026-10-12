@@ -97,22 +97,6 @@ export default async function HomePage() {
 
       <CategoryCircles categories={categories.rows} />
 
-      <section className="border-y border-border-subtle bg-canvas">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
-          {trustPoints(settings).map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <item.icon className="mt-0.5 size-5 text-accent-ink" />
-              <div>
-                <p className="text-xs font-semibold tracking-[0.14em] uppercase">
-                  {item.title}
-                </p>
-                <p className="text-sm text-ink-muted">{item.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <ProductRow
         title="New Arrivals"
         subtitle="Fresh styles just for you"
@@ -128,6 +112,22 @@ export default async function HomePage() {
       />
 
       <ReviewHighlights reviews={highlights.rows} />
+
+      <section className="border-y border-border-subtle bg-canvas">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
+          {trustPoints(settings).map((item) => (
+            <div key={item.title} className="flex items-start gap-3">
+              <item.icon className="mt-0.5 size-5 text-accent-ink" />
+              <div>
+                <p className="text-xs font-semibold tracking-[0.14em] uppercase">
+                  {item.title}
+                </p>
+                <p className="text-sm text-ink-muted">{item.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
