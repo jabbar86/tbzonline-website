@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { refreshOrderPayment } from '@/app/actions/checkout';
+import { CheckAgain } from './check-again';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,7 +109,6 @@ function Actions({
   /** Set for a guest, who has no account to see orders in. */
   guestKey?: string;
 }) {
-  const keyParam = guestKey ? `&key=${encodeURIComponent(guestKey)}` : '';
   return (
     <div className="mt-8 flex flex-wrap gap-3">
       {guestKey ? null : (
@@ -120,12 +120,7 @@ function Actions({
         </Link>
       )}
       {retryOrder ? (
-        <Link
-          href={`/checkout/return?order=${encodeURIComponent(retryOrder)}${keyParam}`}
-          className="inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
-        >
-          Check again
-        </Link>
+        <CheckAgain />
       ) : (
         <Link
           href="/shop"
