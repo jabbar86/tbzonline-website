@@ -114,6 +114,8 @@ export interface OrderPaymentState {
   total: string;
   /** Set once a COD order's advance is paid; the balance stays cash. */
   advancePaidAt?: string | null;
+  /** 'failed' when still unpaid and the last try failed or was abandoned. */
+  lastAttempt?: 'failed' | null;
 }
 
 /**
@@ -182,5 +184,30 @@ export async function applyCoupon(
           ? error.message
           : 'Could not check that code.',
     };
+  }
+}
+
+/**
+ * The payment state of an order whose bag was set aside, checked quietly in
+ * the background: never redirects to sign-in, and gives null when the
+ * answer is unknown (signed out, unreachable) so the bag is left as it is.
+ */
+export async function peekOrderPayment(
+  orderNumber: string,
+  key?: string,
+): Promise<OrderPaymentState | null> {
+  try {
+    return key
+      ? await publicFetch<OrderPaymentState>(
+          `/store/guest/orders/${encodeURIComponent(orderNumber)}/reconcile?key=${encodeURIComponent(key)}`,
+          { method: 'POST' },
+        )
+      : await apiFetch<OrderPaymentState>(
+          `/store/orders/${encodeURIComponent(orderNumber)}/reconcile`,
+          { method: 'POST' },
+          { authRedirect: false },
+        );
+  } catch {
+    return null;
   }
 }

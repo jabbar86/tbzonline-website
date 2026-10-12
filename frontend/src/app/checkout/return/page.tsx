@@ -57,6 +57,15 @@ export default async function PaymentReturnPage({
     );
   }
 
+  // Not placed: the payment failed, expired, or the last try was abandoned.
+  // The bag was kept for exactly this, so send them back to order again.
+  if (
+    result.paymentStatus === 'failed' ||
+    (result.paymentStatus === 'pending' && result.lastAttempt === 'failed')
+  ) {
+    redirect(`/cart?unpaid=${encodeURIComponent(result.orderNumber)}`);
+  }
+
   if (result.paymentStatus === 'pending') {
     return (
       <Shell title="Payment not completed yet">
@@ -66,8 +75,8 @@ export default async function PaymentReturnPage({
           moment to confirm.
         </p>
         <p className="mt-3 text-sm text-ink-muted">
-          Your items stay reserved for 15 minutes from checkout. After that the
-          order is released and you can order again.
+          If you did not finish paying, go back to your bag and place the order
+          again. Your items are still there.
         </p>
         <Actions retryOrder={result.orderNumber} guestKey={key} />
       </Shell>
@@ -120,7 +129,15 @@ function Actions({
         </Link>
       )}
       {retryOrder ? (
-        <CheckAgain />
+        <>
+          <CheckAgain />
+          <Link
+            href={`/cart?unpaid=${encodeURIComponent(retryOrder)}`}
+            className="inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
+          >
+            Back to bag
+          </Link>
+        </>
       ) : (
         <Link
           href="/shop"

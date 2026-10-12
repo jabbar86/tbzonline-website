@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { UnpaidNotice } from './unpaid-notice';
 import { formatCurrency } from '@/lib/format';
 import { readCart, useCart, useCartSync, writeCart } from '@/lib/cart';
 import { Photo } from '@/components/photo';
@@ -12,6 +14,9 @@ export default function CartPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-5 sm:py-12">
       <h1 className="font-display text-3xl sm:text-4xl">Shopping cart</h1>
+      <Suspense fallback={null}>
+        <UnpaidNotice />
+      </Suspense>
       {items.length === 0 ? (
         <p className="mt-8 text-sm text-ink-muted">
           Your bag is empty.{' '}

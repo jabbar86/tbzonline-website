@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { writeCart } from '@/lib/cart';
+import { dropPendingCart, writeCart } from '@/lib/cart';
 
 /**
  * The bag survives the trip to Cashfree so a failed payment leaves the
@@ -11,6 +11,7 @@ import { writeCart } from '@/lib/cart';
 export function ClearBagOnPaid() {
   useEffect(() => {
     writeCart([]);
+    dropPendingCart();
   }, []);
 
   return null;

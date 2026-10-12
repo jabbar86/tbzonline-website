@@ -5,7 +5,13 @@ import Link from 'next/link';
 import { applyCoupon, placeOrder } from '@/app/actions/checkout';
 import type { PaymentMethod } from '@/app/actions/checkout';
 import { formatCurrency } from '@/lib/format';
-import { useCart, useCartSync, writeCart } from '@/lib/cart';
+import {
+  restorePendingCart,
+  stashCartForPayment,
+  useCart,
+  useCartSync,
+  writeCart,
+} from '@/lib/cart';
 import type { Address } from '@/lib/types';
 import { openCashfreeCheckout } from '@/lib/cashfree';
 import { Turnstile } from '@/components/turnstile';
@@ -126,14 +132,18 @@ export function CheckoutForm({
         }
 
         if (result.paymentSessionId) {
-          // The bag is deliberately left alone until payment is confirmed on
-          // the return page: an abandoned payment releases the stock, and the
-          // customer should still have their items to retry with.
+          // The bag empties as they go to pay, but a copy is kept against
+          // the order: if the payment does not go through, the return page
+          // sends them back to /cart, which puts the items back.
+          if (result.orderNumber) {
+            stashCartForPayment(result.orderNumber, result.accessKey);
+          }
           const failed = await openCashfreeCheckout(
             result.paymentSessionId,
             result.paymentMode ?? 'production',
           );
           if (failed) {
+            restorePendingCart(result.orderNumber);
             setPending(false);
             setError(failed);
           }
@@ -250,7 +260,7 @@ export function CheckoutForm({
             checked={method === 'online'}
             onSelect={setMethod}
             title="Pay online"
-            hint="UPI, cards and netbanking via Cashfree. Your items are held for 15 minutes."
+            hint="UPI, cards and netbanking via Cashfree."
           />
           <PaymentChoice
             value="cod"
@@ -388,10 +398,15 @@ export function CheckoutForm({
             <Turnstile resetKey={error} />
           </div>
         ) : null}
+        <p className="mt-6 text-xs text-ink-muted">
+          You will pay on Cashfree&apos;s secure page. Please complete the
+          payment within 15 minutes; after that the order expires and your
+          items return to your bag.
+        </p>
         <button
           type="submit"
           disabled={pending}
-          className="mt-6 h-12 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
+          className="mt-3 h-12 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
         >
           {pending
             ? 'Taking you to payment…'

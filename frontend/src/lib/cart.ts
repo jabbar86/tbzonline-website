@@ -2,9 +2,112 @@
 
 import { useEffect, useState } from 'react';
 import { currentCartProducts } from '@/app/actions/cart';
+import { peekOrderPayment } from '@/app/actions/checkout';
 import type { CartItem, ProductDetail } from './types';
 
 const STORAGE_KEY = 'tbz_cart';
+/** The bag set aside while its order is being paid. */
+const PENDING_KEY = 'tbz_cart_pending';
+/**
+ * An unpaid order expires after its 16-minute payment window; past this the
+ * set-aside bag can be checked and, if never paid, put back.
+ */
+const PENDING_RECHECK_MS = 20 * 60_000;
+
+type PendingCart = {
+  orderNumber: string;
+  /** A guest's order secret, to check the order without a session. */
+  key?: string;
+  items: CartItem[];
+  at: number;
+};
+
+function readPending(): PendingCart | null {
+  try {
+    const raw = window.localStorage.getItem(PENDING_KEY);
+    return raw ? (JSON.parse(raw) as PendingCart) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function dropPendingCart(): void {
+  try {
+    window.localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage unavailable: nothing was set aside either.
+  }
+}
+
+/**
+ * Empties the bag as the shopper goes to pay, keeping a copy against the
+ * order, so a payment that does not go through can give it back.
+ */
+export function stashCartForPayment(orderNumber: string, key?: string): void {
+  const items = readCart();
+  if (items.length === 0) return;
+  try {
+    window.localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({ orderNumber, key, items, at: Date.now() } satisfies PendingCart),
+    );
+  } catch {
+    // Without storage the copy cannot be kept, so keep the bag instead.
+    return;
+  }
+  writeCart([]);
+}
+
+/**
+ * Puts back the bag set aside for this order (merged with anything added
+ * since). Returns whether anything was restored.
+ */
+export function restorePendingCart(orderNumber?: string): boolean {
+  const pending = readPending();
+  if (!pending || (orderNumber && pending.orderNumber !== orderNumber)) {
+    return false;
+  }
+
+  const merged = [...readCart()];
+  for (const item of pending.items) {
+    const twin = merged.find(
+      (row) =>
+        row.productId === item.productId && row.variantId === item.variantId,
+    );
+    if (twin) twin.qty = Math.max(twin.qty, item.qty);
+    else merged.push(item);
+  }
+  writeCart(merged);
+  dropPendingCart();
+  return true;
+}
+
+let recovering = false;
+
+/**
+ * A shopper who closed the payment page and came back later: once the
+ * order's payment window has passed, ask whether it was paid. Paid, the
+ * copy is dropped; never paid, the bag comes back.
+ */
+export async function recoverPendingCart(): Promise<void> {
+  const pending = readPending();
+  if (recovering || !pending || Date.now() - pending.at < PENDING_RECHECK_MS) {
+    return;
+  }
+
+  recovering = true;
+  try {
+    const state = await peekOrderPayment(pending.orderNumber, pending.key);
+    if (!state) return;
+    if (state.paymentStatus === 'paid' || state.advancePaidAt) {
+      dropPendingCart();
+    } else {
+      restorePendingCart(pending.orderNumber);
+    }
+  } finally {
+    recovering = false;
+  }
+}
 
 export function readCart(): CartItem[] {
   if (typeof window === 'undefined') return [];
@@ -76,6 +179,7 @@ export function useCart() {
   useEffect(() => {
     const sync = () => setItems(readCart());
     sync();
+    void recoverPendingCart();
     window.addEventListener('tbz-cart', sync);
     window.addEventListener('storage', sync);
     return () => {
