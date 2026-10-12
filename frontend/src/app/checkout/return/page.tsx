@@ -12,9 +12,10 @@ export const dynamic = 'force-dynamic';
 export default async function PaymentReturnPage({
   searchParams,
 }: {
-  searchParams: Promise<{ order?: string }>;
+  searchParams: Promise<{ order?: string; key?: string }>;
 }) {
-  const { order } = await searchParams;
+  // A guest's return link carries the order's secret instead of a session.
+  const { order, key } = await searchParams;
 
   if (!order) {
     return (
@@ -22,12 +23,12 @@ export default async function PaymentReturnPage({
         <p className="text-sm text-ink-muted">
           The link was missing an order reference.
         </p>
-        <Actions />
+        <Actions guestKey={key} />
       </Shell>
     );
   }
 
-  const result = await refreshOrderPayment(order);
+  const result = await refreshOrderPayment(order, key);
 
   if ('error' in result) {
     return (
@@ -38,7 +39,7 @@ export default async function PaymentReturnPage({
           account it is still recorded against order {order} — try again, or
           open your orders in a moment.
         </p>
-        <Actions retryOrder={order} />
+        <Actions retryOrder={order} guestKey={key} />
       </Shell>
     );
   }
@@ -48,7 +49,11 @@ export default async function PaymentReturnPage({
     // Straight to the order itself rather than a dead-end confirmation: the
     // order page already carries the items, address, status and tracking a
     // customer wants next.
-    redirect(`/account/orders/${result.id}?paid=1`);
+    redirect(
+      key
+        ? `/orders/${encodeURIComponent(result.orderNumber)}?key=${encodeURIComponent(key)}&paid=1`
+        : `/account/orders/${result.id}?paid=1`,
+    );
   }
 
   if (result.paymentStatus === 'pending') {
@@ -63,7 +68,7 @@ export default async function PaymentReturnPage({
           Your items stay reserved for 15 minutes from checkout. After that the
           order is released and you can order again.
         </p>
-        <Actions retryOrder={result.orderNumber} />
+        <Actions retryOrder={result.orderNumber} guestKey={key} />
       </Shell>
     );
   }
@@ -75,7 +80,7 @@ export default async function PaymentReturnPage({
         the items are back in stock. Your bag is still here if you want to try
         again.
       </p>
-      <Actions />
+      <Actions guestKey={key} />
     </Shell>
   );
 }
@@ -95,18 +100,28 @@ function Shell({
   );
 }
 
-function Actions({ retryOrder }: { retryOrder?: string }) {
+function Actions({
+  retryOrder,
+  guestKey,
+}: {
+  retryOrder?: string;
+  /** Set for a guest, who has no account to see orders in. */
+  guestKey?: string;
+}) {
+  const keyParam = guestKey ? `&key=${encodeURIComponent(guestKey)}` : '';
   return (
     <div className="mt-8 flex flex-wrap gap-3">
-      <Link
-        href="/account/orders"
-        className="inline-flex h-11 items-center bg-ink px-5 text-xs tracking-widest text-white uppercase"
-      >
-        View orders
-      </Link>
+      {guestKey ? null : (
+        <Link
+          href="/account/orders"
+          className="inline-flex h-11 items-center bg-ink px-5 text-xs tracking-widest text-white uppercase"
+        >
+          View orders
+        </Link>
+      )}
       {retryOrder ? (
         <Link
-          href={`/checkout/return?order=${encodeURIComponent(retryOrder)}`}
+          href={`/checkout/return?order=${encodeURIComponent(retryOrder)}${keyParam}`}
           className="inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
         >
           Check again

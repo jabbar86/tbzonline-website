@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import {
@@ -10,24 +10,8 @@ import {
 } from '@/lib/password';
 import { SESSION_COOKIE, SESSION_MAX_AGE, apiBaseUrl } from '@/lib/session';
 import type { AuthResponse } from '@/lib/types';
+import { clientIpHeaders, turnstileHeaders } from '@/lib/request-headers';
 
-/** Must match TURNSTILE_FIELD in components/turnstile.tsx. */
-const TURNSTILE_FIELD = 'cf-turnstile-response';
-
-/** Forwards the widget token to the API, which verifies it with Cloudflare. */
-function turnstileHeaders(formData: FormData): Record<string, string> {
-  const token = String(formData.get(TURNSTILE_FIELD) ?? '');
-  return token ? { 'x-turnstile-token': token } : {};
-}
-
-/**
- * The visitor's IP, so the API rate-limits per person rather than per
- * storefront server. Vercel sets x-forwarded-for; the first entry is the client.
- */
-async function clientIpHeaders(): Promise<Record<string, string>> {
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim();
-  return ip ? { 'x-client-ip': ip } : {};
-}
 
 export interface AuthState {
   error?: string;

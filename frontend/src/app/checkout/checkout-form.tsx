@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/format';
 import { useCart, useCartSync, writeCart } from '@/lib/cart';
 import type { Address } from '@/lib/types';
 import { openCashfreeCheckout } from '@/lib/cashfree';
+import { Turnstile } from '@/components/turnstile';
 import {
   AddressFields,
   EMPTY_ADDRESS,
@@ -33,16 +34,19 @@ export function CheckoutForm({
   shippingFee,
   freeShippingAbove,
   codAdvance,
+  guest = false,
 }: {
   addresses?: Address[];
   shippingFee: number;
   freeShippingAbove: number;
   codAdvance: number;
+  /** Signed out: ask for an email, and no address book. */
+  guest?: boolean;
 }) {
   const { items, subtotal } = useCart();
   useCartSync();
   const [error, setError] = useState<string>();
-  const [done, setDone] = useState<{ orderNumber: string }>();
+  const [done, setDone] = useState<{ orderNumber: string; link: string }>();
   const [pending, setPending] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>('online');
 
@@ -81,14 +85,16 @@ export function CheckoutForm({
       <div className="py-8">
         <h2 className="font-display text-3xl">Order placed</h2>
         <p className="mt-3 text-sm text-ink-muted">
-          {done.orderNumber} will be collected as cash on delivery. You can
-          track it from your account.
+          {done.orderNumber} will be collected as cash on delivery.{' '}
+          {guest
+            ? 'We have emailed you a confirmation with a link to follow your order.'
+            : 'You can track it from your account.'}
         </p>
         <Link
-          href="/account/orders"
+          href={done.link}
           className="mt-6 inline-flex h-11 items-center bg-ink px-5 text-xs tracking-widest text-white uppercase"
         >
-          View orders
+          View order
         </Link>
       </div>
     );
@@ -136,10 +142,52 @@ export function CheckoutForm({
 
         setPending(false);
         writeCart([]);
-        setDone({ orderNumber: result.orderNumber ?? 'Your order' });
+        setDone({
+          orderNumber: result.orderNumber ?? 'Your order',
+          link:
+            guest && result.accessKey && result.orderNumber
+              ? `/orders/${encodeURIComponent(result.orderNumber)}?key=${encodeURIComponent(result.accessKey)}`
+              : '/account/orders',
+        });
       }}
     >
       <div className="flex flex-col gap-4">
+        {guest ? (
+          <section className="flex flex-col gap-3 border-b border-border-subtle pb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-2xl">Contact</h2>
+              <p className="text-sm text-ink-muted">
+                Have an account?{' '}
+                <Link
+                  href="/login?next=/checkout"
+                  className="text-accent-ink underline"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="checkout-email" className="text-sm text-ink">
+                Email <span className="text-red-600">*</span>
+              </label>
+              <input
+                id="checkout-email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                className="h-11 w-full border border-border-subtle bg-white px-3 text-sm text-ink outline-none placeholder:text-ink-muted/60 focus:border-ink"
+              />
+              <p className="text-xs text-ink-muted">
+                We send your order confirmation and delivery updates here. No
+                account needed.
+              </p>
+            </div>
+            <h2 className="mt-4 font-display text-2xl">Delivery</h2>
+          </section>
+        ) : null}
         {addresses.length > 0 ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-xs font-semibold tracking-wide uppercase">
@@ -178,10 +226,12 @@ export function CheckoutForm({
         {usingNew || addresses.length === 0 ? (
           <>
             <AddressFields value={draft} onChange={setDraft} />
-            <label className="flex items-center gap-2 text-sm text-ink-soft">
-              <input type="checkbox" name="saveAddress" defaultChecked />
-              Save this address
-            </label>
+            {guest ? null : (
+              <label className="flex items-center gap-2 text-sm text-ink-soft">
+                <input type="checkbox" name="saveAddress" defaultChecked />
+                Save this address
+              </label>
+            )}
           </>
         ) : (
           // A saved address still has to reach the server, and the checkout
@@ -330,6 +380,13 @@ export function CheckoutForm({
           <p className="mt-4 text-sm text-red-700" role="alert">
             {error}
           </p>
+        ) : null}
+        {guest ? (
+          // Guest orders are public, so a captcha keeps bots from flooding
+          // the shop with fake orders. A token works once: reset on errors.
+          <div className="mt-6">
+            <Turnstile resetKey={error} />
+          </div>
         ) : null}
         <button
           type="submit"

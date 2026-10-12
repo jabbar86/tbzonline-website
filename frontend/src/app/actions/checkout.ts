@@ -1,6 +1,9 @@
 'use server';
 
-import { ApiError, apiFetch } from '@/lib/api';
+import { cookies } from 'next/headers';
+import { ApiError, apiFetch, publicFetch } from '@/lib/api';
+import { clientIpHeaders, turnstileHeaders } from '@/lib/request-headers';
+import { SESSION_COOKIE } from '@/lib/session';
 import type { CartItem } from '@/lib/types';
 
 export type PaymentMethod = 'cod' | 'online';
@@ -14,11 +17,14 @@ export interface CheckoutState {
   paymentMode?: 'sandbox' | 'production';
   /** ISO timestamp the link stops being payable. */
   expiresAt?: string;
+  /** A guest's order secret, for the order link (/orders/<n>?key=...). */
+  accessKey?: string;
 }
 
 interface CheckoutResponse {
   id: string;
   orderNumber: string;
+  accessKey?: string;
   payment?: {
     method: string;
     paymentSessionId: string;
@@ -38,10 +44,24 @@ export async function placeOrder(
   const paymentMethod: PaymentMethod =
     formData.get('paymentMethod') === 'cod' ? 'cod' : 'online';
 
+  // Without a session this is a guest checkout: the order goes to the email
+  // given, behind the captcha.
+  const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
+  const email = String(formData.get('email') ?? '').trim();
+  if (!signedIn && !email) {
+    return { error: 'Enter your email so we can send your order confirmation.' };
+  }
+
   try {
-    const order = await apiFetch<CheckoutResponse>('/store/checkout', {
+    const order = await apiFetch<CheckoutResponse>(
+      signedIn ? '/store/checkout' : '/store/checkout/guest',
+      {
       method: 'POST',
+      headers: signedIn
+        ? undefined
+        : { ...turnstileHeaders(formData), ...(await clientIpHeaders()) },
       body: JSON.stringify({
+        ...(signedIn ? {} : { email }),
         paymentMethod,
         items: items.map((item) => ({
           productId: item.productId,
@@ -58,10 +78,12 @@ export async function placeOrder(
           pincode: String(formData.get('pincode') ?? '').trim(),
           country: 'India',
         },
-        saveAddress: formData.get('saveAddress') === 'on',
+        saveAddress: signedIn && formData.get('saveAddress') === 'on',
         couponCode: String(formData.get('couponCode') ?? '').trim() || undefined,
       }),
-    });
+      },
+      { authRedirect: signedIn },
+    );
 
     return {
       orderId: order.id,
@@ -69,6 +91,7 @@ export async function placeOrder(
       paymentSessionId: order.payment?.paymentSessionId,
       paymentMode: order.payment?.mode,
       expiresAt: order.payment?.expiresAt,
+      accessKey: order.accessKey,
     };
   } catch (error) {
     return {
@@ -100,12 +123,19 @@ export interface OrderPaymentState {
  */
 export async function refreshOrderPayment(
   orderNumber: string,
+  key?: string,
 ): Promise<OrderPaymentState | PaymentCheckError> {
   try {
-    return await apiFetch<OrderPaymentState>(
-      `/store/orders/${encodeURIComponent(orderNumber)}/reconcile`,
-      { method: 'POST' },
-    );
+    // A guest has no session; their link carries the order's secret instead.
+    return key
+      ? await publicFetch<OrderPaymentState>(
+          `/store/guest/orders/${encodeURIComponent(orderNumber)}/reconcile?key=${encodeURIComponent(key)}`,
+          { method: 'POST' },
+        )
+      : await apiFetch<OrderPaymentState>(
+          `/store/orders/${encodeURIComponent(orderNumber)}/reconcile`,
+          { method: 'POST' },
+        );
   } catch (error) {
     if (error instanceof ApiError) {
       return { error: error.message };

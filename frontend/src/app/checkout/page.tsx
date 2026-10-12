@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers';
 import { apiFetch } from '@/lib/api';
+import { SESSION_COOKIE } from '@/lib/session';
 import { getShopSettings } from '@/lib/settings';
 import type { Address } from '@/lib/types';
 import { CheckoutForm } from './checkout-form';
@@ -6,10 +8,14 @@ import { CheckoutForm } from './checkout-form';
 export default async function CheckoutPage() {
   // The address book exists to make checkout faster; it only does that if
   // checkout actually offers what is in it.
+  // Signed out is fine: that is a guest checkout, with no address book.
+  const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
   const [addresses, settings] = await Promise.all([
-    apiFetch<{ rows: Address[] }>('/store/addresses').catch(() => ({
-      rows: [] as Address[],
-    })),
+    signedIn
+      ? apiFetch<{ rows: Address[] }>('/store/addresses', undefined, {
+          authRedirect: false,
+        }).catch(() => ({ rows: [] as Address[] }))
+      : Promise.resolve({ rows: [] as Address[] }),
     getShopSettings(),
   ]);
 
@@ -23,6 +29,7 @@ export default async function CheckoutPage() {
         shippingFee={settings?.shippingFee ?? 99}
         freeShippingAbove={settings?.freeShippingAbove ?? 1999}
         codAdvance={settings?.codAdvance ?? 150}
+        guest={!signedIn}
       />
     </main>
   );

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/session';
 
-const PROTECTED = ['/account', '/checkout'];
+// Checkout is open to guests (they give an email instead of signing in).
+const PROTECTED = ['/account'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -21,5 +22,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/account/:path*', '/checkout'],
+  matcher: ['/account/:path*'],
 };

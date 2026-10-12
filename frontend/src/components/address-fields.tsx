@@ -73,7 +73,8 @@ export function AddressFields({
     const found = await lookupPincode(pincode);
     // The customer may have kept typing while the lookup ran.
     if (latest.current.pincode !== pincode) return;
-    if (!found) {
+    if (found.status === 'unavailable') return;
+    if (found.status === 'not_found') {
       setPinNote('We could not find this PIN code. Please check it.');
       return;
     }
