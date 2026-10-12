@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { applyCoupon, placeOrder } from '@/app/actions/checkout';
 import type { PaymentMethod } from '@/app/actions/checkout';
@@ -13,7 +13,8 @@ import {
   writeCart,
 } from '@/lib/cart';
 import type { Address } from '@/lib/types';
-import { openCashfreeCheckout } from '@/lib/cashfree';
+import { openCashfreePopup } from '@/lib/cashfree';
+import { PaymentCountdown } from './payment-countdown';
 import { Turnstile } from '@/components/turnstile';
 import {
   AddressFields,
@@ -54,6 +55,21 @@ export function CheckoutForm({
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string; link: string }>();
   const [pending, setPending] = useState(false);
+  // The order being paid in Cashfree's pop-up, for the countdown above it.
+  const [paying, setPaying] = useState<{
+    orderNumber: string;
+    returnUrl: string;
+    expiresAt: number;
+    totalMs: number;
+  } | null>(null);
+  const leaving = useRef(false);
+  // Pop-up closed or time up: the return page asks the server what happened
+  // and sends them to their order, back to their bag, or to wait.
+  const settle = useCallback((returnUrl: string) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    window.location.assign(returnUrl);
+  }, []);
   const [method, setMethod] = useState<PaymentMethod>('online');
 
   // Default to the saved address the customer marked default, else the first
@@ -85,6 +101,36 @@ export function CheckoutForm({
   // COD is confirmed by a small online advance; the rest is paid in cash.
   const advance = Math.min(codAdvance, total);
   const cod = method === 'cod';
+
+  // While Cashfree's pop-up is open the bag is already set aside, so this
+  // view (not the empty-bag message) sits behind it, with the countdown.
+  if (paying) {
+    return (
+      <>
+        <PaymentCountdown
+          expiresAt={paying.expiresAt}
+          totalMs={paying.totalMs}
+          orderNumber={paying.orderNumber}
+          onExpire={() => settle(paying.returnUrl)}
+        />
+        <div className="py-8">
+          <h2 className="font-display text-3xl">Complete your payment</h2>
+          <p className="mt-3 text-sm text-ink-muted">
+            Order {paying.orderNumber} is waiting for payment in the Cashfree
+            window. If you close it without paying, your items go back to your
+            bag.
+          </p>
+          <button
+            type="button"
+            onClick={() => settle(paying.returnUrl)}
+            className="mt-6 inline-flex h-11 items-center border border-border-subtle px-5 text-xs tracking-widest uppercase"
+          >
+            I have paid / check status
+          </button>
+        </div>
+      </>
+    );
+  }
 
   if (done) {
     return (
@@ -135,18 +181,34 @@ export function CheckoutForm({
           // The bag empties as they go to pay, but a copy is kept against
           // the order: if the payment does not go through, the return page
           // sends them back to /cart, which puts the items back.
-          if (result.orderNumber) {
-            stashCartForPayment(result.orderNumber, result.accessKey);
-          }
-          const failed = await openCashfreeCheckout(
+          const orderNumber = result.orderNumber ?? '';
+          if (orderNumber) stashCartForPayment(orderNumber, result.accessKey);
+          const returnUrl = `/checkout/return?order=${encodeURIComponent(orderNumber)}${
+            result.accessKey ? `&key=${encodeURIComponent(result.accessKey)}` : ''
+          }`;
+          const expiresAt = result.expiresAt
+            ? Date.parse(result.expiresAt)
+            : Date.now() + 15 * 60_000;
+          setPaying({
+            orderNumber,
+            returnUrl,
+            expiresAt,
+            totalMs: expiresAt - Date.now(),
+          });
+
+          const outcome = await openCashfreePopup(
             result.paymentSessionId,
             result.paymentMode ?? 'production',
           );
-          if (failed) {
-            restorePendingCart(result.orderNumber);
+          if (outcome.kind === 'error') {
+            restorePendingCart(orderNumber);
+            setPaying(null);
             setPending(false);
-            setError(failed);
+            setError(outcome.message);
+            return;
           }
+          // In an in-app browser Cashfree redirects to the return page itself.
+          if (outcome.kind === 'done') settle(returnUrl);
           return;
         }
 
@@ -399,9 +461,9 @@ export function CheckoutForm({
           </div>
         ) : null}
         <p className="mt-6 text-xs text-ink-muted">
-          You will pay on Cashfree&apos;s secure page. Please complete the
-          payment within 15 minutes; after that the order expires and your
-          items return to your bag.
+          Cashfree&apos;s secure payment window opens right here, with a timer
+          at the top. Please complete the payment within 15 minutes; after
+          that the order expires and your items return to your bag.
         </p>
         <button
           type="submit"

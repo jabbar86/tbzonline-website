@@ -8,7 +8,7 @@ import { Turnstile } from '@/components/turnstile';
 
 const initial: AuthState = {};
 
-export function RegisterForm() {
+export function RegisterForm({ defaultEmail = '' }: { defaultEmail?: string }) {
   const [state, action, pending] = useActionState(register, initial);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -49,6 +49,7 @@ export function RegisterForm() {
         label="Email"
         autoComplete="email"
         required
+        defaultValue={defaultEmail}
         error={state.fieldErrors?.email}
       />
       <TextField
@@ -109,6 +110,7 @@ function TextField({
   autoComplete,
   required,
   minLength,
+  defaultValue,
   error,
 }: {
   id: string;
@@ -118,6 +120,7 @@ function TextField({
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  defaultValue?: string;
   error?: string;
 }) {
   return (
@@ -132,6 +135,7 @@ function TextField({
         id={id}
         name={name}
         type={type}
+        defaultValue={defaultValue}
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}

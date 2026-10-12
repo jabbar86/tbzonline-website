@@ -3,11 +3,20 @@
 /** Cashfree's v3 JS SDK, which opens hosted checkout from a payment session. */
 const SDK_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 
+interface CheckoutResult {
+  /** Set when the customer closed the pop-up, or it failed. */
+  error?: { message?: string } | true;
+  /** In an in-app browser: Cashfree redirects to the return URL itself. */
+  redirect?: boolean;
+  /** A payment was attempted (successful or not); confirm on the server. */
+  paymentDetails?: { paymentMessage?: string };
+}
+
 interface CashfreeInstance {
   checkout(options: {
     paymentSessionId: string;
-    redirectTarget?: '_self' | '_blank' | '_top';
-  }): Promise<{ error?: { message?: string } } | undefined>;
+    redirectTarget?: '_self' | '_blank' | '_top' | '_modal';
+  }): Promise<CheckoutResult | undefined>;
 }
 
 declare global {
@@ -36,28 +45,45 @@ function loadSdk(): Promise<void> {
   return loading;
 }
 
+export type PopupOutcome =
+  /** Paid, failed or closed: ask the server what happened. */
+  | { kind: 'done' }
+  /** Cashfree is redirecting the page itself (in-app browsers). */
+  | { kind: 'redirecting' }
+  /** The pop-up could not be opened at all. */
+  | { kind: 'error'; message: string };
+
 /**
- * Sends the customer to Cashfree's payment page in this tab. On success the
- * browser leaves the site, so this only resolves with an error message when
- * checkout could not be opened.
+ * Opens Cashfree's payment pop-up over the current page, so the shop can
+ * keep showing the order's countdown. Resolves once the customer pays, fails
+ * or closes it; the order's real state is then read from the server.
  */
-export async function openCashfreeCheckout(
+export async function openCashfreePopup(
   paymentSessionId: string,
   mode: 'sandbox' | 'production',
-): Promise<string | null> {
+): Promise<PopupOutcome> {
   try {
     await loadSdk();
     const cashfree = window.Cashfree?.({ mode });
-    if (!cashfree) return 'Could not load the payment page. Please try again.';
+    if (!cashfree) {
+      return { kind: 'error', message: 'Could not load the payment window. Please try again.' };
+    }
 
     const result = await cashfree.checkout({
       paymentSessionId,
-      redirectTarget: '_self',
+      redirectTarget: '_modal',
     });
-    return result?.error?.message ?? null;
+    if (result?.redirect) return { kind: 'redirecting' };
+    // Closing the pop-up also reports an error; either way the server
+    // decides whether anything was paid.
+    return { kind: 'done' };
   } catch (error) {
-    return error instanceof Error
-      ? error.message
-      : 'Could not open the payment page. Please try again.';
+    return {
+      kind: 'error',
+      message:
+        error instanceof Error
+          ? error.message
+          : 'Could not open the payment window. Please try again.',
+    };
   }
 }
