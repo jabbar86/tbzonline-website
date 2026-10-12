@@ -32,7 +32,7 @@ export function ShopToolbar({
         {page > 1 ? <span> / Page {page}</span> : null}
       </p>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="hidden flex-wrap items-center gap-4 lg:flex">
         <div className="flex items-center gap-2 text-ink-muted">
           <span>Show:</span>
           {LIMITS.map((value, index) => (

@@ -50,8 +50,8 @@ export function CategorySelect({
   );
 }
 
-const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
-const STANDARD_COLORS = [
+export const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
+export const STANDARD_COLORS = [
   'Black',
   'Ivory',
   'Gold',
@@ -148,7 +148,7 @@ export function SizeFilter({
   );
 }
 
-function mergeFacets(
+export function mergeFacets(
   standard: string[],
   catalog: { name: string; count: number }[],
 ) {
@@ -165,7 +165,7 @@ function mergeFacets(
   return [...listed, ...extras];
 }
 
-function swatch(name: string): string {
+export function swatch(name: string): string {
   const key = name.toLowerCase();
   const map: Record<string, string> = {
     beige: '#d4c4a8',

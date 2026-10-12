@@ -7,6 +7,7 @@ import { HERO_IMAGE } from '@/lib/home-lookbook';
 import type { Paginated, ProductCard as ProductCardType, ShopSettings } from '@/lib/types';
 import { ShopPagination } from './shop-pagination';
 import { CategorySelect, ColorFilter, SizeFilter } from './shop-sidebar';
+import { ActiveFilterChips, ShopMobileFilters } from './shop-mobile-filters';
 import { ShopToolbar } from './shop-toolbar';
 import { paramsFromRecord, shopHref } from './shop-query';
 import { Photo } from '@/components/photo';
@@ -115,9 +116,13 @@ export default async function ShopPage({
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+      {/* Bottom room on phones so the fixed filter bar never covers the
+          last row or the page links. */}
+      <div className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-5 sm:pt-12 lg:pb-12">
         <div className="grid gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="flex flex-col gap-8">
+          {/* Phones and tablets get the bottom bar instead, so the products
+              are not pushed below a screen of filters. */}
+          <aside className="hidden flex-col gap-8 lg:flex">
             <CategorySelect categories={filters.categories} />
 
             <ColorFilter colors={filters.colors} />
@@ -126,9 +131,10 @@ export default async function ShopPage({
 
           <section className="min-w-0">
             <ShopToolbar page={page} totalPages={totalPages} />
+            <ActiveFilterChips categories={filters.categories} />
 
             {categoryName || current.get('search') ? (
-              <p className="mt-4 text-sm text-ink-muted">
+              <p className="mt-4 hidden text-sm text-ink-muted lg:block">
                 {current.get('search')
                   ? `Results for “${current.get('search')}”`
                   : categoryName}
@@ -171,6 +177,12 @@ export default async function ShopPage({
           </section>
         </div>
       </div>
+
+      <ShopMobileFilters
+        categories={filters.categories}
+        colors={filters.colors}
+        sizes={filters.sizes}
+      />
     </main>
   );
 }
