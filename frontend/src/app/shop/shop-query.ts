@@ -36,3 +36,34 @@ export function paramsFromRecord(
   }
   return query;
 }
+
+/** The choices ticked in a multi-choice filter: "Black,Maroon" -> [...]. */
+export function listParam(params: URLSearchParams, key: string): string[] {
+  return (params.get(key) ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+export function inList(params: URLSearchParams, key: string, value: string): boolean {
+  return listParam(params, key).some(
+    (item) => item.toLowerCase() === value.toLowerCase(),
+  );
+}
+
+/**
+ * Link that ticks or unticks one choice in a multi-choice filter. Choices
+ * in one filter are alternatives (Black or Maroon), so ticking adds to the
+ * list rather than replacing it.
+ */
+export function toggleHref(
+  params: URLSearchParams,
+  key: string,
+  value: string,
+): string {
+  const current = listParam(params, key);
+  const next = inList(params, key, value)
+    ? current.filter((item) => item.toLowerCase() !== value.toLowerCase())
+    : [...current, value];
+  return shopHref(params, { [key]: next.length ? next.join(',') : null });
+}

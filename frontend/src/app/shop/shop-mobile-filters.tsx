@@ -17,7 +17,7 @@ import {
   mergeFacets,
   swatch,
 } from './shop-sidebar';
-import { shopHref } from './shop-query';
+import { inList, listParam, shopHref, toggleHref } from './shop-query';
 
 type Facet = { name: string; count: number };
 type Category = { slug: string; name: string; count: number };
@@ -46,13 +46,19 @@ export function ShopMobileFilters({
   sizes: Facet[];
 }) {
   const params = useSearchParams();
-  // Remembered with the filters it was opened on: following one of its links
-  // changes them, which closes the sheet without an extra effect.
+  // Sort and Category are single choices: remembered with the filters they
+  // were opened on, so following one of their links closes them. Size,
+  // Colour and Filters take several ticks, so they stay open until closed.
   const query = params.toString();
   const [opened, setOpened] = useState<{ sheet: Sheet; query: string } | null>(
     null,
   );
-  const open = opened?.query === query ? opened.sheet : null;
+  const multi = (sheet: Sheet) =>
+    sheet === 'size' || sheet === 'colour' || sheet === 'filters';
+  const open =
+    opened && (multi(opened.sheet) || opened.query === query)
+      ? opened.sheet
+      : null;
   const setOpen = (sheet: Sheet) =>
     setOpened(sheet ? { sheet, query } : null);
 
@@ -61,8 +67,8 @@ export function ShopMobileFilters({
     : params.get('sale')
       ? 'sale'
       : (params.get('category') ?? '');
-  const size = params.get('size');
-  const colour = params.get('color');
+  const size = listParam(params, 'size').length > 0;
+  const colour = listParam(params, 'color').length > 0;
   const sort = params.get('sort') ?? 'latest';
 
   const colourOptions = mergeFacets(STANDARD_COLORS, colors);
@@ -95,11 +101,13 @@ export function ShopMobileFilters({
   const sizeGrid = (
     <ul className="flex flex-wrap gap-2">
       {sizeOptions.map((item) => {
-        const active = size?.toLowerCase() === item.name.toLowerCase();
+        const active = inList(params, 'size', item.name);
         return (
           <li key={item.name}>
             <Link
-              href={shopHref(params, { size: active ? null : item.name })}
+              href={toggleHref(params, 'size', item.name)}
+              scroll={false}
+              aria-pressed={active}
               aria-disabled={!active && item.count === 0}
               className={`inline-flex min-h-11 min-w-14 items-center justify-center gap-1.5 border px-3 text-sm ${
                 active
@@ -123,11 +131,12 @@ export function ShopMobileFilters({
   const colourList = (
     <OptionList>
       {colourOptions.map((item) => {
-        const active = colour?.toLowerCase() === item.name.toLowerCase();
+        const active = inList(params, 'color', item.name);
         return (
           <Option
             key={item.name}
-            href={shopHref(params, { color: active ? null : item.name })}
+            href={toggleHref(params, 'color', item.name)}
+            multi
             active={active}
             count={item.count}
             disabled={!active && item.count === 0}
@@ -156,8 +165,8 @@ export function ShopMobileFilters({
         <div className="mx-auto grid max-w-xl grid-cols-5">
           <BarButton icon={<ArrowUpDown />} label="Sort" active={sort !== 'latest'} onClick={() => setOpen('sort')} />
           <BarButton icon={<LayoutGrid />} label="Category" active={Boolean(category)} onClick={() => setOpen('category')} />
-          <BarButton icon={<Ruler />} label="Size" active={Boolean(size)} onClick={() => setOpen('size')} />
-          <BarButton icon={<Palette />} label="Colour" active={Boolean(colour)} onClick={() => setOpen('colour')} />
+          <BarButton icon={<Ruler />} label="Size" active={size} onClick={() => setOpen('size')} />
+          <BarButton icon={<Palette />} label="Colour" active={colour} onClick={() => setOpen('colour')} />
           <BarButton icon={<SlidersHorizontal />} label="Filters" active={anyFilter} onClick={() => setOpen('filters')} />
         </div>
       </nav>
@@ -180,11 +189,37 @@ export function ShopMobileFilters({
         {categoryList}
       </BottomSheet>
 
-      <BottomSheet title="Size" open={open === 'size'} onClose={() => setOpen(null)}>
+      <BottomSheet
+        title="Size"
+        open={open === 'size'}
+        onClose={() => setOpen(null)}
+        footer={
+          <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Show results
+            </button>
+        }
+      >
         {sizeGrid}
       </BottomSheet>
 
-      <BottomSheet title="Colour" open={open === 'colour'} onClose={() => setOpen(null)}>
+      <BottomSheet
+        title="Colour"
+        open={open === 'colour'}
+        onClose={() => setOpen(null)}
+        footer={
+          <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Show results
+            </button>
+        }
+      >
         {colourList}
       </BottomSheet>
 
@@ -193,7 +228,7 @@ export function ShopMobileFilters({
         open={open === 'filters'}
         onClose={() => setOpen(null)}
         footer={
-          anyFilter ? (
+          <div className="grid grid-cols-2 gap-3">
             <Link
               href={shopHref(params, {
                 category: null,
@@ -202,11 +237,22 @@ export function ShopMobileFilters({
                 size: null,
                 color: null,
               })}
-              className="flex h-12 items-center justify-center border border-ink text-xs font-semibold tracking-[0.16em] uppercase"
+              scroll={false}
+              aria-disabled={!anyFilter}
+              className={`flex h-12 items-center justify-center border border-ink text-xs font-semibold tracking-[0.16em] uppercase ${
+                anyFilter ? '' : 'pointer-events-none opacity-40'
+              }`}
             >
-              Clear all filters
+              Clear all
             </Link>
-          ) : null
+            <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Show results
+            </button>
+          </div>
         }
       >
         <div className="flex flex-col gap-6">
@@ -256,10 +302,12 @@ export function ActiveFilterChips({
   if (params.get('sale')) {
     chips.push({ label: 'Sale', href: shopHref(params, { sale: null }) });
   }
-  const size = params.get('size');
-  if (size) chips.push({ label: `Size ${size}`, href: shopHref(params, { size: null }) });
-  const colour = params.get('color');
-  if (colour) chips.push({ label: colour, href: shopHref(params, { color: null }) });
+  for (const size of listParam(params, 'size')) {
+    chips.push({ label: `Size ${size}`, href: toggleHref(params, 'size', size) });
+  }
+  for (const colour of listParam(params, 'color')) {
+    chips.push({ label: colour, href: toggleHref(params, 'color', colour) });
+  }
 
   if (chips.length === 0) return null;
 
@@ -396,6 +444,7 @@ function Option({
   count,
   disabled,
   leading,
+  multi = false,
   children,
 }: {
   href: string;
@@ -403,13 +452,18 @@ function Option({
   count?: number;
   disabled?: boolean;
   leading?: ReactNode;
+  /** A tick box (several allowed) rather than a radio. */
+  multi?: boolean;
   children: ReactNode;
 }) {
   return (
     <li>
       <Link
         href={href}
-        aria-current={active ? 'true' : undefined}
+        // Ticking several in a row should not jump the page to the top.
+        scroll={!multi}
+        aria-current={!multi && active ? 'true' : undefined}
+        aria-pressed={multi ? active : undefined}
         aria-disabled={disabled}
         className={`flex min-h-12 items-center justify-between gap-3 border-b border-border-subtle text-sm last:border-b-0 ${
           disabled ? 'pointer-events-none text-ink-muted/50' : active ? 'font-semibold text-ink' : 'text-ink-soft'
@@ -425,11 +479,13 @@ function Option({
           ) : null}
           <span
             aria-hidden
-            className={`flex size-5 items-center justify-center rounded-full border ${
-              active ? 'border-ink bg-ink' : 'border-border-subtle'
-            }`}
+            className={`flex size-5 items-center justify-center border text-[11px] leading-none text-white ${
+              multi ? 'rounded' : 'rounded-full'
+            } ${active ? 'border-ink bg-ink' : 'border-border-subtle'}`}
           >
-            {active ? <span className="size-2 rounded-full bg-white" /> : null}
+            {active ? (
+              multi ? '✓' : <span className="size-2 rounded-full bg-white" />
+            ) : null}
           </span>
         </span>
       </Link>

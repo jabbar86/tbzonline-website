@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { shopHref } from './shop-query';
+import { inList, shopHref, toggleHref } from './shop-query';
 
 export function CategorySelect({
   categories,
@@ -71,7 +71,6 @@ export function ColorFilter({
 }) {
   const params = useSearchParams();
   const options = mergeFacets(STANDARD_COLORS, colors);
-  const selected = params.get('color');
 
   return (
     <div>
@@ -80,16 +79,25 @@ export function ColorFilter({
       </p>
       <ul className="mt-4 max-h-64 overflow-y-auto pr-1">
         {options.map((color) => {
-          const active = selected?.toLowerCase() === color.name.toLowerCase();
+          const active = inList(params, 'color', color.name);
           return (
             <li key={color.name}>
               <Link
-                href={shopHref(params, { color: active ? null : color.name })}
+                href={toggleHref(params, 'color', color.name)}
+                aria-pressed={active}
                 className={`flex items-center justify-between gap-3 py-2 text-sm ${
                   active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                 }`}
               >
                 <span className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className={`flex size-4 items-center justify-center border text-[10px] leading-none ${
+                      active ? 'border-ink bg-ink text-white' : 'border-border-subtle'
+                    }`}
+                  >
+                    {active ? '✓' : ''}
+                  </span>
                   <span
                     className="size-3.5 rounded-full border border-border-subtle"
                     style={{ background: swatch(color.name) }}
@@ -115,7 +123,6 @@ export function SizeFilter({
 }) {
   const params = useSearchParams();
   const options = mergeFacets(STANDARD_SIZES, sizes);
-  const selected = params.get('size');
 
   return (
     <div>
@@ -124,11 +131,12 @@ export function SizeFilter({
       </p>
       <ul className="mt-4 flex flex-wrap gap-2">
         {options.map((size) => {
-          const active = selected?.toLowerCase() === size.name.toLowerCase();
+          const active = inList(params, 'size', size.name);
           return (
             <li key={size.name}>
               <Link
-                href={shopHref(params, { size: active ? null : size.name })}
+                href={toggleHref(params, 'size', size.name)}
+                aria-pressed={active}
                 className={`inline-flex min-w-11 items-center justify-center gap-1.5 border px-2.5 py-1.5 text-xs ${
                   active
                     ? 'border-ink bg-ink text-white'
