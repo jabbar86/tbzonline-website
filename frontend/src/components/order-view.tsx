@@ -34,6 +34,10 @@ export function OrderView({
   const cancelled = order.status === 'cancelled';
   const advance = Number(order.advanceAmount ?? 0);
   const cashDue = Number(order.total) - advance;
+  // New COD orders pay a charge on top; older ones paid an advance out of
+  // the total, and keep that wording.
+  const codFee = Number(order.codFee ?? 0);
+  const paidLabel = codFee > 0 ? 'COD charge' : 'Advance';
   const reached = STAGES.findIndex((stage) => stage.key === order.status);
 
   return (
@@ -53,7 +57,8 @@ export function OrderView({
           <p className="mt-4 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft">
             {advance > 0 ? (
               <>
-                <strong>Advance received.</strong> Your COD order is confirmed.
+                <strong>{paidLabel} received.</strong> Your COD order is
+                confirmed.
                 Please keep {formatCurrency(cashDue)} ready in cash for
                 delivery — everything about it is below.
               </>
@@ -123,6 +128,12 @@ export function OrderView({
                 : formatCurrency(order.shippingFee)
             }
           />
+          {codFee > 0 ? (
+            <Row
+              label="Cash on delivery charge"
+              value={formatCurrency(codFee)}
+            />
+          ) : null}
           <Row label="Total" value={formatCurrency(order.total)} strong />
         </dl>
       </Section>
@@ -156,7 +167,7 @@ export function OrderView({
         {advance > 0 ? (
           <dl className="mt-3 flex flex-col gap-1.5 text-sm">
             <Row
-              label={order.advancePaidAt ? 'Advance paid' : 'Advance due'}
+              label={`${paidLabel} ${order.advancePaidAt ? 'paid' : 'due'}`}
               value={formatCurrency(advance)}
             />
             <Row label="Cash on delivery" value={formatCurrency(cashDue)} />

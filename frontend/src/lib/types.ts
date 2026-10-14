@@ -155,6 +155,8 @@ export interface CustomerOrder {
   total: string;
   /** COD only: paid online to confirm the order; the rest is cash. */
   advanceAmount?: string;
+  /** Cash on delivery charge included in total; 0 on older COD orders. */
+  codFee?: string;
   advancePaidAt?: string | null;
   placedAt: string;
   items: { productName: string; qty: number; lineTotal: string }[];
