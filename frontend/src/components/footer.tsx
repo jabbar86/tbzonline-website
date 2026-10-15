@@ -79,9 +79,6 @@ export function Footer({
               <Link href="/account/orders">Track order</Link>
             </li>
             <li>
-              <Link href="/size-chart">Size chart</Link>
-            </li>
-            <li>
               <Link href="/exchange-policy">Exchange policy</Link>
             </li>
             <li>

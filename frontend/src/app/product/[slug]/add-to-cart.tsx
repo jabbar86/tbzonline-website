@@ -2,22 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { SizeGuideButton } from '@/components/size-guide-button';
 import { addToCart, openCartDrawer, readCart } from '@/lib/cart';
 import { useProductColour } from './product-colour';
-import type { ProductDetail, SizeChart } from '@/lib/types';
+import type { ProductDetail } from '@/lib/types';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
 
 type Variant = ProductDetail['variants'][number];
 
-export function AddToCart({
-  product,
-  sizeChart,
-}: {
-  product: ProductDetail;
-  sizeChart: SizeChart;
-}) {
+export function AddToCart({ product }: { product: ProductDetail }) {
   const allVariants = useMemo(
     () => product.variants ?? [],
     [product.variants],
@@ -209,15 +202,12 @@ export function AddToCart({
 
       {needsSize ? (
         <div>
-          <div className="flex items-center justify-between gap-3">
-            <p
-              id="product-size-label"
-              className="text-xs font-semibold tracking-wide uppercase"
-            >
-              Size
-            </p>
-            <SizeGuideButton chart={sizeChart} />
-          </div>
+          <p
+            id="product-size-label"
+            className="text-xs font-semibold tracking-wide uppercase"
+          >
+            Size
+          </p>
           <div
             className="mt-3 flex flex-wrap gap-2"
             role="radiogroup"

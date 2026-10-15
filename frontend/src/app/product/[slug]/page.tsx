@@ -2,9 +2,8 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { safeInstagramHref } from '@/lib/safe-url';
-import { resolveSizeChart } from '@/lib/size-chart';
 import { SESSION_COOKIE } from '@/lib/session';
-import type { ProductDetail, ProductReview, ShopSettings } from '@/lib/types';
+import type { ProductDetail, ProductReview } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { WishlistButton } from './wishlist-button';
 import { ProductDescription } from './product-description';
@@ -30,7 +29,7 @@ export default async function ProductPage({
 
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 
-  const [wishlist, reviews, settings] = await Promise.all([
+  const [wishlist, reviews] = await Promise.all([
     // Only asked for when it can be answered; a signed-out visitor gets the
     // sign-in prompt instead and no wasted request.
     signedIn
@@ -43,10 +42,7 @@ export default async function ProductPage({
     publicFetch<{ rows: ProductReview[] }>(
       `/store/products/${encodeURIComponent(slug)}/reviews`,
     ).catch(() => ({ rows: [] as ProductReview[] })),
-    publicFetch<ShopSettings>('/store/settings').catch(() => null),
   ]);
-
-  const sizeChart = resolveSizeChart(settings?.sizeChart);
 
   // The chosen thumbnail first, then the rest in their saved order.
   const rows = product.images ?? [];
@@ -95,7 +91,7 @@ export default async function ProductPage({
             View on Instagram
           </a>
         ) : null}
-        <AddToCart product={product} sizeChart={sizeChart} />
+        <AddToCart product={product} />
 
         <WishlistButton
           productId={product.id}

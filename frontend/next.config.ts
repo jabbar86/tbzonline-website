@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
     // Uploads get a new file name, so a cached size never goes stale.
     minimumCacheTTL: 60 * 60 * 24 * 31,
   },
+  async redirects() {
+    // The size chart was removed; old links and search results land in the shop.
+    return [{ source: '/size-chart', destination: '/shop', permanent: true }];
+  },
   // No script-src policy: GA, Turnstile and Cashfree load third-party scripts.
   async headers() {
     return [

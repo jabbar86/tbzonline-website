@@ -13,7 +13,6 @@ const STATIC_PAGES: { path: string; priority: number }[] = [
   { path: '/about', priority: 0.5 },
   { path: '/contact', priority: 0.5 },
   { path: '/faq', priority: 0.4 },
-  { path: '/size-chart', priority: 0.4 },
   { path: '/exchange-policy', priority: 0.3 },
   { path: '/privacy-policy', priority: 0.2 },
 ];

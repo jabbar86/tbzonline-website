@@ -101,7 +101,6 @@ export interface ShopSettings {
   exchangePolicy: ExchangePolicy;
   faq: FaqSettings;
   privacyPolicy: PrivacyPolicy;
-  sizeChart: SizeChart;
 }
 
 export interface CustomerProfile {
@@ -192,24 +191,6 @@ export interface PrivacyPolicy {
   rights: string;
   retention: string;
   contact: string;
-}
-
-export interface SizeChartRow {
-  id: string;
-  size: string;
-  bust: string;
-  waist: string;
-  hips: string;
-}
-
-export interface SizeChart {
-  intro: string;
-  measureBust: string;
-  measureWaist: string;
-  measureHips: string;
-  note: string;
-  unit: string;
-  rows: SizeChartRow[];
 }
 
 export interface ReviewHighlight {
