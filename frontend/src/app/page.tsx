@@ -22,10 +22,11 @@ import type {
 } from '@/lib/types';
 
 function trustPoints(settings: ShopSettings | null) {
-  // Follows the shipping setting: a zero flat rate means every order is free.
+  // Follows the shipping setting: a zero flat rate means every prepaid order
+  // is free (cash on delivery carries its own charge).
   const shippingText =
     settings?.shippingFee === 0
-      ? 'On all orders'
+      ? 'On all prepaid orders'
       : `On orders above ₹${settings?.freeShippingAbove ?? 1999}`;
 
   return [

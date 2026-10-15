@@ -20,7 +20,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-free-shipping',
     question: 'Do you offer free shipping?',
     answer:
-      'Yes — every order ships free within India, whatever its value.',
+      'Yes — every prepaid order ships free within India, whatever its value. Cash on delivery orders carry an extra ₹150 COD charge.',
   },
   {
     id: 'faq-exchange',

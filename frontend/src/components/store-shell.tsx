@@ -23,7 +23,7 @@ export async function StoreShell({ children }: { children: ReactNode }) {
   const announcement =
     settings?.announcement?.trim() ||
     (settings?.shippingFee === 0
-      ? 'Free Shipping on all orders'
+      ? 'Free Shipping on all prepaid orders'
       : `Free Shipping on orders above ₹${settings?.freeShippingAbove ?? 1999}`);
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
