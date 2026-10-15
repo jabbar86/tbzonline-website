@@ -28,7 +28,11 @@ export async function StoreShell({ children }: { children: ReactNode }) {
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    // data-signed-in tells the cart where to keep the bag (lib/cart.ts).
+    <div
+      className="flex min-h-screen flex-col"
+      data-signed-in={signedIn ? 'yes' : 'no'}
+    >
       <RouteProgress />
       {announcementOn ? (
         <div className="flex h-9 items-center justify-center bg-ink px-4 text-[10px] tracking-wide text-white/80 sm:h-10 sm:justify-between sm:px-5 sm:text-[11px] md:px-8">

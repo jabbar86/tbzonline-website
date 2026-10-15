@@ -14,6 +14,58 @@ const PENDING_KEY = 'tbz_cart_pending';
  */
 const PENDING_RECHECK_MS = 20 * 60_000;
 
+/**
+ * Where the bag is kept. A signed-in customer's bag is kept in the browser
+ * until they order. A guest's is kept for the tab only, so closing the tab
+ * empties it; when the guest signs in, it moves into their kept bag.
+ */
+function bagStorage(): Storage {
+  const signedIn =
+    document.querySelector('[data-signed-in]')?.getAttribute('data-signed-in') ===
+    'yes';
+  if (!signedIn) return window.sessionStorage;
+  carryGuestBag();
+  return window.localStorage;
+}
+
+/** Moves a guest's tab bag (and any bag set aside for payment) into the kept one. */
+function carryGuestBag(): void {
+  const guestItems = parseItems(window.sessionStorage.getItem(STORAGE_KEY));
+  if (guestItems.length) {
+    const merged = parseItems(window.localStorage.getItem(STORAGE_KEY));
+    mergeInto(merged, guestItems);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  }
+  window.sessionStorage.removeItem(STORAGE_KEY);
+
+  const pending = window.sessionStorage.getItem(PENDING_KEY);
+  if (pending) {
+    window.localStorage.setItem(PENDING_KEY, pending);
+    window.sessionStorage.removeItem(PENDING_KEY);
+  }
+}
+
+function parseItems(raw: string | null): CartItem[] {
+  try {
+    const items = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(items) ? (items as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds lines to a bag; a line already there keeps the larger quantity. */
+function mergeInto(target: CartItem[], items: CartItem[]): void {
+  for (const item of items) {
+    const twin = target.find(
+      (row) =>
+        row.productId === item.productId && row.variantId === item.variantId,
+    );
+    if (twin) twin.qty = Math.max(twin.qty, item.qty);
+    else target.push(item);
+  }
+}
+
 type PendingCart = {
   orderNumber: string;
   /** A guest's order secret, to check the order without a session. */
@@ -24,7 +76,7 @@ type PendingCart = {
 
 function readPending(): PendingCart | null {
   try {
-    const raw = window.localStorage.getItem(PENDING_KEY);
+    const raw = bagStorage().getItem(PENDING_KEY);
     return raw ? (JSON.parse(raw) as PendingCart) : null;
   } catch {
     return null;
@@ -33,7 +85,7 @@ function readPending(): PendingCart | null {
 
 export function dropPendingCart(): void {
   try {
-    window.localStorage.removeItem(PENDING_KEY);
+    bagStorage().removeItem(PENDING_KEY);
   } catch {
     // Storage unavailable: nothing was set aside either.
   }
@@ -47,7 +99,7 @@ export function stashCartForPayment(orderNumber: string, key?: string): void {
   const items = readCart();
   if (items.length === 0) return;
   try {
-    window.localStorage.setItem(
+    bagStorage().setItem(
       PENDING_KEY,
       JSON.stringify({ orderNumber, key, items, at: Date.now() } satisfies PendingCart),
     );
@@ -69,14 +121,7 @@ export function restorePendingCart(orderNumber?: string): boolean {
   }
 
   const merged = [...readCart()];
-  for (const item of pending.items) {
-    const twin = merged.find(
-      (row) =>
-        row.productId === item.productId && row.variantId === item.variantId,
-    );
-    if (twin) twin.qty = Math.max(twin.qty, item.qty);
-    else merged.push(item);
-  }
+  mergeInto(merged, pending.items);
   writeCart(merged);
   dropPendingCart();
   return true;
@@ -113,15 +158,18 @@ export function readCart(): CartItem[] {
   if (typeof window === 'undefined') return [];
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    return parseItems(bagStorage().getItem(STORAGE_KEY));
   } catch {
     return [];
   }
 }
 
 export function writeCart(items: CartItem[]): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  try {
+    bagStorage().setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Storage full or blocked: the bag lives only on this page.
+  }
   window.dispatchEvent(new Event('tbz-cart'));
 }
 
