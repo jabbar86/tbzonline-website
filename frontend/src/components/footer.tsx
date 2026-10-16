@@ -135,7 +135,7 @@ export function Footer({
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/40">
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/60">
         © {new Date().getFullYear()} {storeName}. All rights reserved.
       </div>
     </footer>

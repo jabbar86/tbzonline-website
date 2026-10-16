@@ -43,10 +43,10 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
         <div className="flex min-w-0 items-center gap-6">
           <Link href="/" className="flex shrink-0 items-center" aria-label="TBZ Online home">
             <span className="lg:hidden">
-              <BrandLogo size={40} />
+              <BrandLogo size={40} eager />
             </span>
             <span className="hidden lg:block">
-              <BrandLogo size={48} />
+              <BrandLogo size={48} eager />
             </span>
           </Link>
           <nav className="hidden items-center gap-3.5 text-xs font-semibold tracking-[0.16em] uppercase xl:gap-5 lg:flex">

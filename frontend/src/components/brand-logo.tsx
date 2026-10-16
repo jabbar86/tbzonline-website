@@ -3,9 +3,12 @@ import Image from 'next/image';
 export function BrandLogo({
   size = 40,
   className = '',
+  eager = false,
 }: {
   size?: number;
   className?: string;
+  /** The header logo is on screen at once; the footer one can wait. */
+  eager?: boolean;
 }) {
   return (
     <span
@@ -18,7 +21,7 @@ export function BrandLogo({
         width={size}
         height={size}
         className="size-full object-cover"
-        priority
+        loading={eager ? 'eager' : 'lazy'}
       />
     </span>
   );
