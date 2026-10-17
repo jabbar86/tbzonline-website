@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
@@ -22,6 +23,18 @@ type ShopFilters = {
 };
 
 const LIMITS = new Set(['9', '12', '18', '24']);
+
+/**
+ * Only the shop and its category pages are for search engines; a filtered,
+ * sorted or paged view is a copy of them. Links are still followed.
+ */
+export async function generateMetadata({
+  searchParams,
+}: PageProps<'/shop'>): Promise<Metadata> {
+  const params = paramsFromRecord(await searchParams);
+  const extra = [...params.keys()].some((key) => key !== 'category');
+  return extra ? { robots: { index: false, follow: true } } : {};
+}
 
 export default async function ShopPage({
   searchParams,

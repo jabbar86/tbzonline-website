@@ -39,6 +39,7 @@ export function ShopToolbar({
             <span key={value} className="flex items-center gap-2">
               {index > 0 ? <span>/</span> : null}
               <Link
+                rel="nofollow"
                 href={shopHref(params, { limit: value })}
                 className={limit === value ? 'font-semibold text-ink' : 'hover:text-ink'}
               >
@@ -108,6 +109,7 @@ function ViewLink({
 
   return (
     <Link
+      rel="nofollow"
       href={shopHref(params, { cols })}
       aria-label={label}
       className={`flex size-8 items-center justify-center gap-px ${

@@ -105,6 +105,7 @@ export function ShopMobileFilters({
         return (
           <li key={item.name}>
             <Link
+              rel="nofollow"
               href={toggleHref(params, 'size', item.name)}
               scroll={false}
               aria-pressed={active}
@@ -230,6 +231,7 @@ export function ShopMobileFilters({
         footer={
           <div className="grid grid-cols-2 gap-3">
             <Link
+              rel="nofollow"
               href={shopHref(params, {
                 category: null,
                 featured: null,
@@ -316,6 +318,7 @@ export function ActiveFilterChips({
       {chips.map((chip) => (
         <li key={chip.label}>
           <Link
+            rel="nofollow"
             href={chip.href}
             aria-label={`Remove ${chip.label}`}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-subtle bg-white px-3 text-xs text-ink"
@@ -459,6 +462,7 @@ function Option({
   return (
     <li>
       <Link
+        rel="nofollow"
         href={href}
         // Ticking several in a row should not jump the page to the top.
         scroll={!multi}

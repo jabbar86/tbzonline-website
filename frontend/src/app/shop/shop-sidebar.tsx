@@ -83,6 +83,7 @@ export function ColorFilter({
           return (
             <li key={color.name}>
               <Link
+                rel="nofollow"
                 href={toggleHref(params, 'color', color.name)}
                 aria-pressed={active}
                 className={`flex items-center justify-between gap-3 py-2 text-sm ${
@@ -135,6 +136,7 @@ export function SizeFilter({
           return (
             <li key={size.name}>
               <Link
+                rel="nofollow"
                 href={toggleHref(params, 'size', size.name)}
                 aria-pressed={active}
                 className={`inline-flex min-w-11 items-center justify-center gap-1.5 border px-2.5 py-1.5 text-xs ${
