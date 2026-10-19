@@ -15,6 +15,8 @@ import {
 import type { Address } from '@/lib/types';
 import { openCashfreePopup } from '@/lib/cashfree';
 import { PaymentCountdown } from './payment-countdown';
+import { useTrackBag } from '@/components/track-event';
+import { cartParams, track, trackOnce } from '@/lib/analytics';
 import { Turnstile } from '@/components/turnstile';
 import {
   AddressFields,
@@ -52,6 +54,7 @@ export function CheckoutForm({
 }) {
   const { items, subtotal } = useCart();
   useCartSync();
+  useTrackBag('begin_checkout', items);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string; link: string }>();
   const [pending, setPending] = useState(false);
@@ -180,6 +183,17 @@ export function CheckoutForm({
           return;
         }
 
+        // The order exists now: address and payment choice are settled.
+        const funnel = {
+          ...cartParams(items),
+          ...(coupon ? { coupon: coupon.code } : {}),
+        };
+        track('add_shipping_info', { ...funnel, shipping_tier: 'Standard' });
+        track('add_payment_info', {
+          ...funnel,
+          payment_type: cod ? 'Cash on delivery' : 'Online',
+        });
+
         if (result.paymentSessionId) {
           // The bag empties as they go to pay, but a copy is kept against
           // the order: if the payment does not go through, the return page
@@ -216,6 +230,17 @@ export function CheckoutForm({
         }
 
         setPending(false);
+        // No online step: the order is placed now, so it counts as a sale.
+        if (result.orderNumber) {
+          trackOnce(`purchase_${result.orderNumber}`, 'purchase', {
+            ...cartParams(items),
+            transaction_id: result.orderNumber,
+            value: total,
+            shipping,
+            ...(coupon ? { coupon: coupon.code } : {}),
+            payment_type: cod ? 'Cash on delivery' : 'Online',
+          });
+        }
         writeCart([]);
         setDone({
           orderNumber: result.orderNumber ?? 'Your order',

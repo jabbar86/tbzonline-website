@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { currentCartProducts } from '@/app/actions/cart';
 import { peekOrderPayment } from '@/app/actions/checkout';
+import { cartItemToGa, cartParams, CURRENCY, track } from './analytics';
 import type { CartItem, ProductDetail } from './types';
 
 const STORAGE_KEY = 'tbz_cart';
@@ -187,12 +188,18 @@ export function addToCart(item: CartItem): void {
   }
 
   writeCart(items);
+  track('add_to_cart', {
+    currency: CURRENCY,
+    value: Number(item.price) * item.qty,
+    items: [cartItemToGa(item)],
+  });
 }
 
 const OPEN_EVENT = 'tbz-cart-open';
 
 /** Slides the cart drawer in from wherever it is mounted (the store shell). */
 export function openCartDrawer(): void {
+  track('view_cart', cartParams(readCart()));
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
@@ -212,6 +219,15 @@ export function setCartQty(
   qty: number,
 ): void {
   const items = readCart();
+  const line = items.find((row) => sameLine(row, productId, variantId));
+  if (line && qty !== line.qty) {
+    const change = Math.abs(Math.max(qty, 0) - line.qty);
+    track(qty > line.qty ? 'add_to_cart' : 'remove_from_cart', {
+      currency: CURRENCY,
+      value: Number(line.price) * change,
+      items: [cartItemToGa(line, change)],
+    });
+  }
   writeCart(
     qty <= 0
       ? items.filter((row) => !sameLine(row, productId, variantId))

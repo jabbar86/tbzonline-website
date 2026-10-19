@@ -5,11 +5,13 @@ import { Suspense } from 'react';
 import { UnpaidNotice } from './unpaid-notice';
 import { formatCurrency } from '@/lib/format';
 import { readCart, useCart, useCartSync, writeCart } from '@/lib/cart';
+import { useTrackBag } from '@/components/track-event';
 import { Photo } from '@/components/photo';
 
 export default function CartPage() {
   const { items, subtotal } = useCart();
   useCartSync();
+  useTrackBag('view_cart', items);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-5 sm:py-12">

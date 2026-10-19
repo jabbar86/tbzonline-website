@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react';
 import { register, type AuthState } from '@/app/actions/auth';
 import { PasswordField } from '@/components/password-field';
 import { Turnstile } from '@/components/turnstile';
+import { TrackEvent } from '@/components/track-event';
 
 const initial: AuthState = {};
 
@@ -17,6 +18,7 @@ export function RegisterForm({ defaultEmail = '' }: { defaultEmail?: string }) {
   if (state.message) {
     return (
       <div className="flex flex-col gap-4">
+        <TrackEvent event="sign_up" params={{ method: 'email' }} />
         <p className="text-sm text-ink-soft">{state.message}</p>
         {state.email ? (
           <p className="text-sm text-ink-muted">

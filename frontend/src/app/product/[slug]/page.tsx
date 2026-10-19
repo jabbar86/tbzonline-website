@@ -5,6 +5,8 @@ import { safeInstagramHref } from '@/lib/safe-url';
 import { SESSION_COOKIE } from '@/lib/session';
 import type { ProductDetail, ProductReview } from '@/lib/types';
 import { AddToCart } from './add-to-cart';
+import { TrackEvent } from '@/components/track-event';
+import { CURRENCY } from '@/lib/analytics';
 import { WishlistButton } from './wishlist-button';
 import { ProductDescription } from './product-description';
 import { ColourGallery, ProductColourProvider } from './product-colour';
@@ -91,6 +93,22 @@ export default async function ProductPage({
             View on Instagram
           </a>
         ) : null}
+        <TrackEvent
+          event="view_item"
+          params={{
+            currency: CURRENCY,
+            value: Number(product.sellingPrice),
+            items: [
+              {
+                item_id: product.id,
+                item_name: product.name,
+                item_category: product.category?.name,
+                price: Number(product.sellingPrice),
+                quantity: 1,
+              },
+            ],
+          }}
+        />
         <AddToCart product={product} />
 
         <WishlistButton

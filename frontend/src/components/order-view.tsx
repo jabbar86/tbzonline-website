@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
+import { TrackEvent } from '@/components/track-event';
+import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { safeHref } from '@/lib/safe-url';
 import type { CustomerOrderDetail, OrderShipment } from '@/lib/types';
@@ -54,6 +56,27 @@ export function OrderView({
       {justPaid ? (
         <>
           <ClearBagOnPaid />
+          {/* The sale, once per order, as it is confirmed paid (or its
+              COD charge is). Value is the full order, cash part included. */}
+          <TrackEvent
+            event="purchase"
+            once={`purchase_${order.orderNumber}`}
+            params={{
+              transaction_id: order.orderNumber,
+              currency: CURRENCY,
+              value: Number(order.total),
+              shipping: Number(order.shippingFee ?? 0),
+              payment_type:
+                order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Online',
+              items: order.items.map((item) => ({
+                item_id: item.productId ?? item.sku ?? item.productName,
+                item_name: item.productName,
+                item_variant: variantLabel(null, item.size),
+                price: Number(item.unitPrice),
+                quantity: item.qty,
+              })),
+            }}
+          />
           <p className="mt-4 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft">
             {advance > 0 ? (
               <>

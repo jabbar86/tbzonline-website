@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { toggleWishlist } from '@/app/actions/account';
+import { track } from '@/lib/analytics';
 
 export function WishlistButton({
   productId,
@@ -50,6 +51,11 @@ export function WishlistButton({
           startTransition(async () => {
             const result = await toggleWishlist(productId, wishlisted);
             setWishlisted(result.wishlisted);
+            if (result.wishlisted && !wishlisted) {
+              track('add_to_wishlist', {
+                items: [{ item_id: productId, item_name: slug }],
+              });
+            }
             if (result.error) setError(result.error);
           });
         }}

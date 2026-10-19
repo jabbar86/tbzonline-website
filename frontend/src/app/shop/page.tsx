@@ -12,6 +12,7 @@ import { ActiveFilterChips, ShopMobileFilters } from './shop-mobile-filters';
 import { ShopToolbar } from './shop-toolbar';
 import { paramsFromRecord, shopHref } from './shop-query';
 import { Photo } from '@/components/photo';
+import { TrackEvent } from '@/components/track-event';
 
 type ShopFilters = {
   total: number;
@@ -152,6 +153,29 @@ export default async function ShopPage({
                   ? `Results for “${current.get('search')}”`
                   : categoryName}
               </p>
+            ) : null}
+
+            {current.get('search') ? (
+              <TrackEvent
+                event="search"
+                params={{ search_term: current.get('search') }}
+              />
+            ) : null}
+            {products.rows.length > 0 ? (
+              <TrackEvent
+                event="view_item_list"
+                params={{
+                  item_list_name: categoryName || 'Shop',
+                  items: products.rows.map((product, index) => ({
+                    item_id: product.id,
+                    item_name: product.name,
+                    item_category: product.category?.name,
+                    price: Number(product.sellingPrice),
+                    index,
+                    quantity: 1,
+                  })),
+                }}
+              />
             ) : null}
 
             {products.rows.length === 0 ? (
