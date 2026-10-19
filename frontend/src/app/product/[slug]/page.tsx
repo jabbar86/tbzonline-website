@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { safeInstagramHref } from '@/lib/safe-url';
@@ -16,18 +18,59 @@ import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
 import { Price } from '@/components/price';
 
-export default async function ProductPage({
-  params,
-}: PageProps<'/product/[slug]'>) {
-  const { slug } = await params;
-
-  let product: ProductDetail;
+/** One API call per request, shared by the page and its metadata. */
+const getProduct = cache(async (slug: string): Promise<ProductDetail> => {
   try {
-    product = await publicFetch<ProductDetail>(`/store/products/${encodeURIComponent(slug)}`);
+    return await publicFetch<ProductDetail>(
+      `/store/products/${encodeURIComponent(slug)}`,
+    );
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
+});
+
+/** Plain text of a description, for search snippets. */
+function snippet(text: string | null | undefined, max = 155): string {
+  const plain = (text ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
+function productSummary(product: ProductDetail): string {
+  const price = Number(product.sellingPrice).toLocaleString('en-IN');
+  const fallback = `Shop ${product.name}${product.category ? ` from our ${product.category.name} collection` : ''}${product.fabricType ? ` in ${product.fabricType}` : ''} at TBZ Online for ₹${price}. Pakistani & ethnic wear with free shipping on prepaid orders.`;
+  return snippet(product.description) || snippet(fallback);
+}
+
+/**
+ * Each product its own title, description, photo and one canonical address,
+ * so search engines see distinct pages rather than copies of the homepage.
+ */
+export async function generateMetadata({
+  params,
+}: PageProps<'/product/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  const description = productSummary(product);
+  const image = product.thumbnail ?? product.images?.[0]?.url;
+  return {
+    title: `${product.name} | TBZ Online`,
+    description,
+    alternates: { canonical: `/product/${product.slug}` },
+    openGraph: {
+      title: product.name,
+      description,
+      url: `/product/${product.slug}`,
+      ...(image ? { images: [{ url: image, alt: product.name }] } : {}),
+    },
+  };
+}
+
+export default async function ProductPage({
+  params,
+}: PageProps<'/product/[slug]'>) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
 
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 
@@ -63,8 +106,52 @@ export default async function ProductPage({
     null;
   const instagramHref = safeInstagramHref(product.instagramUrl);
 
+  // Google's product details (price, stock, rating) for rich results.
+  const inStock = product.variants?.length
+    ? product.variants.some((row) => row.stockQty > 0)
+    : !product.trackInventory || product.stockQty > 0;
+  const rated = reviews.rows.filter((review) => review.rating > 0);
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: productSummary(product),
+    sku: product.sku,
+    image: (product.images ?? []).map((image) => image.url).slice(0, 6),
+    brand: { '@type': 'Brand', name: 'TBZ Online' },
+    ...(product.category ? { category: product.category.name } : {}),
+    offers: {
+      '@type': 'Offer',
+      url: `https://tbzonline.com/product/${product.slug}`,
+      priceCurrency: 'INR',
+      price: Number(product.sellingPrice).toFixed(2),
+      availability: inStock
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+    ...(rated.length
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: (
+              rated.reduce((sum, review) => sum + review.rating, 0) / rated.length
+            ).toFixed(1),
+            reviewCount: rated.length,
+          },
+        }
+      : {}),
+  };
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
+      <script
+        type="application/ld+json"
+        // Escaped so a product name can never close the script tag.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
       <ProductColourProvider initial={initialColour}>
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <ColourGallery images={images} alt={product.name} />

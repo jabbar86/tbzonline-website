@@ -4,6 +4,7 @@ import { publicFetch } from '@/lib/api';
 import type { PrivacyPolicy, ShopSettings } from '@/lib/types';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacy-policy' },
   title: 'Privacy policy · TBZ Online',
   description:
     'How TBZ Online collects, uses, and protects your personal information.',

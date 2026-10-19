@@ -4,6 +4,7 @@ import { publicFetch } from '@/lib/api';
 import type { FaqItem, ShopSettings } from '@/lib/types';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/faq' },
   title: 'FAQs · TBZ Online',
   description:
     'Answers about shipping, exchanges, sizing, and orders from TBZ Online.',

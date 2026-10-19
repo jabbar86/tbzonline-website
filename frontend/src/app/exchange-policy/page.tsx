@@ -5,6 +5,7 @@ import { EXCHANGE_WINDOW_DAYS } from '@/lib/settings';
 import type { ExchangePolicy, ShopSettings } from '@/lib/types';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/exchange-policy' },
   title: 'Exchange policy · TBZ Online',
   description:
     'Exchanges are accepted within a few days of delivery for manufacturing defects, with an unboxing video.',

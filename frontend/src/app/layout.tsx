@@ -23,8 +23,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getShopSettings();
 
   return {
+    // Canonical and share links resolve against the live domain.
+    metadataBase: new URL('https://tbzonline.com'),
     title: settings?.metaTitle || FALLBACK_TITLE,
     description: settings?.metaDescription || FALLBACK_DESCRIPTION,
+    openGraph: {
+      siteName: 'TBZ Online',
+      type: 'website',
+      locale: 'en_IN',
+    },
     icons: {
       icon: [
         { url: '/favicon.ico', sizes: '48x48' },

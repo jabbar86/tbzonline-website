@@ -34,7 +34,34 @@ export async function generateMetadata({
 }: PageProps<'/shop'>): Promise<Metadata> {
   const params = paramsFromRecord(await searchParams);
   const extra = [...params.keys()].some((key) => key !== 'category');
-  return extra ? { robots: { index: false, follow: true } } : {};
+  const slug = params.get('category');
+
+  // Each category its own title and description, and one canonical
+  // address that filtered or sorted copies point back to.
+  const category = slug
+    ? await publicFetch<{
+        rows: { name: string; slug: string; description: string | null }[];
+      }>('/store/categories')
+        .then((result) => result.rows.find((row) => row.slug === slug))
+        .catch(() => undefined)
+    : undefined;
+  const canonical = category
+    ? `/shop?category=${encodeURIComponent(category.slug)}`
+    : '/shop';
+  const title = category
+    ? `${category.name} | TBZ Online`
+    : 'Shop Pakistani Suits & Ethnic Wear | TBZ Online';
+  const description = category
+    ? `${category.description ? `${category.description} ` : ''}Shop ${category.name} at TBZ Online. Free shipping on prepaid orders.`
+    : 'Shop Pakistani suits, kaftans, co-ord sets and festive ethnic wear at TBZ Online. Free shipping on prepaid orders.';
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical },
+    ...(extra ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 export default async function ShopPage({

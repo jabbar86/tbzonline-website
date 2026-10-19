@@ -5,6 +5,7 @@ import { getShopSettings } from '@/lib/settings';
 import { Photo } from '@/components/photo';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/about' },
   title: 'About us · TBZ Online',
   description:
     'TBZ Online designs timeless Pakistani and ethnic wear in premium fabrics for every occasion.',

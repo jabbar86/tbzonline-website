@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroSlideshow } from '@/components/hero-slideshow';
 import { ShieldCheck, Sparkles, Truck } from 'lucide-react';
@@ -20,6 +21,9 @@ import type {
   ReviewHighlight,
   ShopSettings,
 } from '@/lib/types';
+
+/** The homepage is the one canonical copy of /. */
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 function trustPoints(settings: ShopSettings | null) {
   // Follows the shipping setting: a zero flat rate means every prepaid order

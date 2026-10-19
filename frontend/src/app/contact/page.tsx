@@ -18,6 +18,7 @@ import type { CustomerProfile, ShopSettings } from '@/lib/types';
 import { ContactForm } from './contact-form';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/contact' },
   title: 'Contact us · TBZ Online',
   description:
     'Get in touch with TBZ Online for orders, sizing, and collection questions.',
