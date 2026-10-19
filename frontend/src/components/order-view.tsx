@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
 import { TrackEvent } from '@/components/track-event';
+import { CancelOrder } from '@/components/cancel-order';
 import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { safeHref } from '@/lib/safe-url';
@@ -27,13 +28,23 @@ export function OrderView({
   justPaid = false,
   back,
   extras,
+  guestKey,
 }: {
   order: CustomerOrderDetail;
+  /** A guest's order-link secret, for cancelling without an account. */
+  guestKey?: string;
   justPaid?: boolean;
   back?: { href: string; label: string };
   extras?: ReactNode;
 }) {
   const cancelled = order.status === 'cancelled';
+  // What reached us online: the whole order if prepaid, else the COD charge.
+  const paidOnline =
+    order.paymentStatus === 'paid'
+      ? Number(order.total)
+      : order.advancePaidAt
+        ? Number(order.advanceAmount ?? 0)
+        : 0;
   const advance = Number(order.advanceAmount ?? 0);
   const cashDue = Number(order.total) - advance;
   // New COD orders pay a charge on top; older ones paid an advance out of
@@ -113,12 +124,22 @@ export function OrderView({
         <Tracking shipments={order.shipments} />
       ) : null}
 
+      {order.canCancel ? (
+        <CancelOrder
+          orderId={order.id}
+          orderNumber={order.orderNumber}
+          guestKey={guestKey}
+          paidOnline={paidOnline > 0 ? formatCurrency(paidOnline) : null}
+        />
+      ) : null}
+
       {extras}
 
       {cancelled ? (
         <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
-          This order was cancelled. Nothing was charged, and any reserved stock
-          has been returned.
+          {paidOnline > 0
+            ? `This order was cancelled. Our team will contact you about the refund of ${formatCurrency(paidOnline)} you paid online.`
+            : 'This order was cancelled. Nothing was charged, and any reserved stock has been returned.'}
         </p>
       ) : (
         <Progress reached={reached} />

@@ -222,6 +222,8 @@ export interface OrderShipment {
 }
 
 export interface CustomerOrderDetail extends CustomerOrder {
+  /** Placed and not yet shipped: the customer may cancel it. */
+  canCancel?: boolean;
   subtotal: string;
   shippingFee: string;
   taxAmount: string;
