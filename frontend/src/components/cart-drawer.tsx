@@ -9,6 +9,7 @@ import { onCartDrawerOpen, setCartQty, syncCart, useCart } from '@/lib/cart';
 import { formatCurrency } from '@/lib/format';
 import type { CartItem, ProductCard } from '@/lib/types';
 import { Photo } from '@/components/photo';
+import { NoPhoto } from '@/components/no-photo';
 
 /** The struck-through price, only when it is really above the selling one. */
 function wasPrice(item: CartItem): number | null {
@@ -140,7 +141,9 @@ export function CartDrawer({
                         sizes="72px"
                         className="object-cover"
                       />
-                    ) : null}
+                    ) : (
+                      <NoPhoto compact />
+                    )}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <Link

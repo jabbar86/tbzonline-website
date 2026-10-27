@@ -3,6 +3,7 @@
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Photo } from '@/components/photo';
+import { NoPhoto } from '@/components/no-photo';
 
 const SCALES = [1, 1.75, 2.5];
 
@@ -44,8 +45,8 @@ export function ProductImage({
 
   if (!src) {
     return (
-      <div className="flex aspect-[3/4] items-center justify-center bg-surface-warm text-ink-muted">
-        TBZ
+      <div className="aspect-[3/4]">
+        <NoPhoto />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { apiFetch } from '@/lib/api';
 import type { WishlistRow } from '@/lib/types';
 import { Price } from '@/components/price';
 import { Photo } from '@/components/photo';
+import { NoPhoto } from '@/components/no-photo';
 
 export default async function WishlistPage() {
   const { rows } = await apiFetch<{ rows: WishlistRow[] }>('/store/wishlist');
@@ -46,9 +47,7 @@ export default async function WishlistPage() {
                       className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex size-full items-center justify-center text-xs tracking-widest text-ink-muted uppercase">
-                      TBZ
-                    </div>
+                    <NoPhoto />
                   )}
                 </div>
                 <div className="p-4">

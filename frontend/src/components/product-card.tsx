@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ProductCard as ProductCardType } from '@/lib/types';
 import { Price } from '@/components/price';
 import { Photo } from '@/components/photo';
+import { NoPhoto } from '@/components/no-photo';
 
 export function ProductCard({
   product,
@@ -32,9 +33,7 @@ export function ProductCard({
             }`}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-xs tracking-widest text-ink-muted uppercase">
-            TBZ
-          </div>
+          <NoPhoto />
         )}
         {soldOut ? (
           // Takes precedence over Sale: a discounted piece you cannot buy is

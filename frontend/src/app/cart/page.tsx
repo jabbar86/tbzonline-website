@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/format';
 import { readCart, useCart, useCartSync, writeCart } from '@/lib/cart';
 import { useTrackBag } from '@/components/track-event';
 import { Photo } from '@/components/photo';
+import { NoPhoto } from '@/components/no-photo';
 
 export default function CartPage() {
   const { items, subtotal } = useCart();
@@ -42,7 +43,9 @@ export default function CartPage() {
                     sizes="96px"
                     className="object-cover"
                   />
-                ) : null}
+                ) : (
+                  <NoPhoto compact />
+                )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link href={`/product/${item.slug}`} className="font-display text-lg">
