@@ -29,6 +29,7 @@ export default async function CheckoutPage() {
         shippingFee={settings?.shippingFee ?? 99}
         freeShippingAbove={settings?.freeShippingAbove ?? 1999}
         codAdvance={settings?.codAdvance ?? 150}
+        codEnabled={settings?.codEnabled === true}
         guest={!signedIn}
       />
     </main>

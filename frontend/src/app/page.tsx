@@ -30,7 +30,7 @@ function trustPoints(settings: ShopSettings | null) {
   // is free (cash on delivery carries its own charge).
   const shippingText =
     settings?.shippingFee === 0
-      ? 'On all prepaid orders'
+      ? 'On all orders'
       : `On orders above ₹${settings?.freeShippingAbove ?? 1999}`;
 
   return [

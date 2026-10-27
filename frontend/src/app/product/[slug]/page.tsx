@@ -38,7 +38,7 @@ function snippet(text: string | null | undefined, max = 155): string {
 
 function productSummary(product: ProductDetail): string {
   const price = Number(product.sellingPrice).toLocaleString('en-IN');
-  const fallback = `Shop ${product.name}${product.category ? ` from our ${product.category.name} collection` : ''}${product.fabricType ? ` in ${product.fabricType}` : ''} at TBZ Online for ₹${price}. Pakistani & ethnic wear with free shipping on prepaid orders.`;
+  const fallback = `Shop ${product.name}${product.category ? ` from our ${product.category.name} collection` : ''}${product.fabricType ? ` in ${product.fabricType}` : ''} at TBZ Online for ₹${price}. Pakistani & ethnic wear with free shipping on all orders.`;
   return snippet(product.description) || snippet(fallback);
 }
 

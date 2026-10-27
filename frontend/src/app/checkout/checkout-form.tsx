@@ -43,12 +43,15 @@ export function CheckoutForm({
   shippingFee,
   freeShippingAbove,
   codAdvance,
+  codEnabled = false,
   guest = false,
 }: {
   addresses?: Address[];
   shippingFee: number;
   freeShippingAbove: number;
   codAdvance: number;
+  /** Whether the store offers cash on delivery (off: online only). */
+  codEnabled?: boolean;
   /** Signed out: ask for an email, and no address book. */
   guest?: boolean;
 }) {
@@ -352,13 +355,19 @@ export function CheckoutForm({
             title="Pay online"
             hint="UPI, cards and netbanking via Cashfree."
           />
-          <PaymentChoice
-            value="cod"
-            checked={method === 'cod'}
-            onSelect={setMethod}
-            title="Cash on delivery"
-            hint={`${formatCurrency(codAdvance)} cash on delivery charge, paid online now to confirm the order. Then ${formatCurrency(itemsTotal)} in cash when it arrives.`}
-          />
+          {codEnabled ? (
+            <PaymentChoice
+              value="cod"
+              checked={method === 'cod'}
+              onSelect={setMethod}
+              title="Cash on delivery"
+              hint={`${formatCurrency(codAdvance)} cash on delivery charge, paid online now to confirm the order. Then ${formatCurrency(itemsTotal)} in cash when it arrives.`}
+            />
+          ) : (
+            <p className="text-xs text-ink-muted">
+              We accept online payment only. Cash on delivery is not available.
+            </p>
+          )}
         </div>
         <ul className="mt-6 flex flex-col gap-3 text-sm">
           {items.map((item) => (

@@ -80,6 +80,8 @@ export interface ShopSettings {
   shippingFee: number;
   /** Paid online up front on a COD order and deducted from the cash due. */
   codAdvance?: number;
+  /** Checkout offers cash on delivery only while this is true. */
+  codEnabled?: boolean;
   /** Admin-set homepage photo; absent means use HERO_IMAGE. */
   heroImage?: string | null;
   /** CSS object-position keeping the first photo's subject in view. */

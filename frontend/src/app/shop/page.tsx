@@ -52,8 +52,8 @@ export async function generateMetadata({
     ? `${category.name} | TBZ Online`
     : 'Shop Pakistani Suits & Ethnic Wear | TBZ Online';
   const description = category
-    ? `${category.description ? `${category.description} ` : ''}Shop ${category.name} at TBZ Online. Free shipping on prepaid orders.`
-    : 'Shop Pakistani suits, kaftans, co-ord sets and festive ethnic wear at TBZ Online. Free shipping on prepaid orders.';
+    ? `${category.description ? `${category.description} ` : ''}Shop ${category.name} at TBZ Online. Free shipping on all orders.`
+    : 'Shop Pakistani suits, kaftans, co-ord sets and festive ethnic wear at TBZ Online. Free shipping on all orders.';
 
   return {
     title,
