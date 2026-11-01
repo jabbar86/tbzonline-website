@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
@@ -25,6 +26,16 @@ type ShopFilters = {
 
 const LIMITS = new Set(['9', '12', '18', '24']);
 
+type CategoryInfo = { name: string; slug: string; description: string | null };
+
+/** One categories call per request, shared by the page and its metadata. */
+const getCategories = cache(
+  (): Promise<CategoryInfo[]> =>
+    publicFetch<{ rows: CategoryInfo[] }>('/store/categories')
+      .then((result) => result.rows)
+      .catch(() => []),
+);
+
 /**
  * Only the shop and its category pages are for search engines; a filtered,
  * sorted or paged view is a copy of them. Links are still followed.
@@ -39,11 +50,7 @@ export async function generateMetadata({
   // Each category its own title and description, and one canonical
   // address that filtered or sorted copies point back to.
   const category = slug
-    ? await publicFetch<{
-        rows: { name: string; slug: string; description: string | null }[];
-      }>('/store/categories')
-        .then((result) => result.rows.find((row) => row.slug === slug))
-        .catch(() => undefined)
+    ? (await getCategories()).find((row) => row.slug === slug)
     : undefined;
   const canonical = category
     ? `/shop?category=${encodeURIComponent(category.slug)}`
@@ -116,6 +123,12 @@ export default async function ShopPage({
   const categoryName = filters.categories.find(
     (category) => category.slug === current.get('category'),
   )?.name;
+  // A category page leads with its own name and description: the heading
+  // and words search engines read for it, rather than a bare "Shop".
+  const categoryIntro = current.get('category')
+    ? (await getCategories()).find((row) => row.slug === current.get('category'))
+        ?.description
+    : null;
 
   return (
     <main>
@@ -133,7 +146,14 @@ export default async function ShopPage({
         />
         <div className="absolute inset-0 bg-ink/45" />
         <div className="relative px-4 py-12 text-center text-white">
-          <h1 className="font-display text-5xl sm:text-6xl">Shop</h1>
+          <h1 className="font-display text-4xl sm:text-6xl">
+            {categoryName ?? 'Shop'}
+          </h1>
+          {categoryIntro ? (
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/90 sm:text-base">
+              {categoryIntro}
+            </p>
+          ) : null}
           <div className="mt-6 flex flex-wrap justify-center gap-8 text-xs tracking-[0.16em] uppercase">
             <HeroStat
               href="/shop"

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { apiBaseUrl } from '@/lib/session';
+import { GUIDES } from '@/lib/guides';
 import type { CategoryRow, Paginated, ProductCard } from '@/lib/types';
 
 const SITE_URL = 'https://tbzonline.com';
@@ -13,6 +14,7 @@ const STATIC_PAGES: { path: string; priority: number }[] = [
   { path: '/about', priority: 0.5 },
   { path: '/contact', priority: 0.5 },
   { path: '/faq', priority: 0.4 },
+  { path: '/guides', priority: 0.5 },
   { path: '/exchange-policy', priority: 0.3 },
   { path: '/privacy-policy', priority: 0.2 },
 ];
@@ -40,6 +42,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/shop?category=${encodeURIComponent(category.slug)}`,
       changeFrequency: 'daily' as const,
       priority: 0.8,
+    })),
+    ...GUIDES.map((guide) => ({
+      url: `${SITE_URL}/guides/${guide.slug}`,
+      lastModified: guide.published,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
     })),
     ...products.map((product) => ({
       url: `${SITE_URL}/product/${encodeURIComponent(product.slug)}`,
