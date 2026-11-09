@@ -1,7 +1,7 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { ApiError, apiFetch } from '@/lib/api';
+import { clientIpHeaders, turnstileHeaders } from '@/lib/request-headers';
 
 export interface ContactState {
   error?: string;
@@ -9,8 +9,9 @@ export interface ContactState {
 }
 
 /**
- * Sends the contact form to the store inbox through the API. Signed-in
- * customers only: the API replies to the account's email, so none is sent.
+ * Sends the contact form to the store inbox through the API. A signed-in
+ * customer is replied to at their account email; a guest gives the email
+ * to reply to and passes the captcha.
  */
 export async function sendContactMessage(
   _prev: ContactState,
@@ -19,19 +20,30 @@ export async function sendContactMessage(
   const field = (key: string) => String(formData.get(key) ?? '').trim();
   const message = field('message');
 
+  const guest = formData.get('guest') === '1';
+
   if (message.length < 10) {
     return { error: 'Please write a slightly longer comment.' };
+  }
+  if (guest && field('name').length < 2) {
+    return { error: 'Please enter your name.' };
+  }
+  if (guest && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field('email'))) {
+    return { error: 'Enter a valid email address so we can reply.' };
   }
 
   try {
     const result = await apiFetch<{ message: string }>(
-      '/store/contact',
+      guest ? '/store/contact/guest' : '/store/contact',
       {
         method: 'POST',
-        headers: await clientIpHeaders(),
+        headers: guest
+          ? { ...turnstileHeaders(formData), ...(await clientIpHeaders()) }
+          : await clientIpHeaders(),
         body: JSON.stringify({
           message,
           ...(field('name') ? { name: field('name') } : {}),
+          ...(guest ? { email: field('email') } : {}),
           ...(field('phone') ? { phone: field('phone') } : {}),
         }),
       },
@@ -49,10 +61,4 @@ export async function sendContactMessage(
           : 'We could not send your message. Please try again.',
     };
   }
-}
-
-/** The visitor's IP, for the API's per-IP limit on contact messages. */
-async function clientIpHeaders(): Promise<Record<string, string>> {
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim();
-  return ip ? { 'x-client-ip': ip } : {};
 }

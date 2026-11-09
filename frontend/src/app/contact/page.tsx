@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { cookies } from 'next/headers';
-import Link from 'next/link';
 import { apiFetch, publicFetch } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/session';
 import {
@@ -40,7 +39,8 @@ export default async function ContactPage() {
   const storeAddress = settings?.address ?? FALLBACK.storeAddress;
   const whatsappHref = whatsappChatUrl(settings?.whatsapp);
 
-  // Contact is for customers with an account, so replies go somewhere real.
+  // Signed-in customers are answered at their account email; anyone else
+  // gives an email in the form.
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
   const customer = signedIn
     ? await apiFetch<CustomerProfile>('/store/auth/me', undefined, {
@@ -66,11 +66,7 @@ export default async function ContactPage() {
             Ask us anything! We&apos;re here to help.
           </p>
           <div className="mt-6">
-            {customer ? (
-              <ContactForm customer={customer} />
-            ) : (
-              <SignInFirst />
-            )}
+            <ContactForm customer={customer} />
           </div>
         </section>
 
@@ -135,33 +131,5 @@ export default async function ContactPage() {
         </aside>
       </div>
     </main>
-  );
-}
-
-function SignInFirst() {
-  return (
-    <div className="flex flex-col gap-4 border border-border-subtle bg-surface-warm px-5 py-6">
-      <p className="text-sm text-ink-soft">
-        Please sign in to send us a message, so we can reply to you and see
-        your orders. New here? Create an account first; it only takes a minute.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Link rel="nofollow"
-          href="/login?next=/contact"
-          className="inline-flex h-11 items-center bg-ink px-6 text-xs font-semibold tracking-[0.16em] text-white uppercase"
-        >
-          Sign in
-        </Link>
-        <Link rel="nofollow"
-          href="/register"
-          className="inline-flex h-11 items-center border border-border-subtle bg-white px-6 text-xs font-semibold tracking-[0.16em] uppercase"
-        >
-          Create account
-        </Link>
-      </div>
-      <p className="text-sm text-ink-muted">
-        Need help right away? Call or WhatsApp us using the details here.
-      </p>
-    </div>
   );
 }
