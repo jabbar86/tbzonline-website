@@ -76,7 +76,7 @@ export function Footer({
             {/* Ordered by what someone in the footer is usually after: a
                 parcel first, then the terms, then a person. */}
             <li>
-              <Link href="/account/orders">Track order</Link>
+              <Link rel="nofollow" href="/account/orders">Track order</Link>
             </li>
             <li>
               <Link href="/exchange-policy">Exchange policy</Link>
@@ -100,9 +100,9 @@ export function Footer({
               {/* Offering "Sign in" to someone already signed in reads as a
                   failure to recognise them. */}
               {signedIn ? (
-                <Link href="/account">My account</Link>
+                <Link rel="nofollow" href="/account">My account</Link>
               ) : (
-                <Link href="/login">Sign in</Link>
+                <Link rel="nofollow" href="/login">Sign in</Link>
               )}
             </li>
           </ul>

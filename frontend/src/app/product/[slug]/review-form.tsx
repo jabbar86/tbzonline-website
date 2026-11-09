@@ -26,7 +26,7 @@ export function ReviewForm({
   if (!signedIn) {
     return (
       <p className="mt-4 text-sm text-ink-muted">
-        <Link href="/login" className="text-accent-ink underline">
+        <Link rel="nofollow" href="/login" className="text-accent-ink underline">
           Sign in
         </Link>{' '}
         to write a review.

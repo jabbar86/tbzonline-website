@@ -261,7 +261,7 @@ export function CheckoutForm({
               <h2 className="font-display text-2xl">Contact</h2>
               <p className="text-sm text-ink-muted">
                 Have an account?{' '}
-                <Link
+                <Link rel="nofollow"
                   href="/login?next=/checkout"
                   className="text-accent-ink underline"
                 >

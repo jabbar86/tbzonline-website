@@ -146,13 +146,13 @@ function SignInFirst() {
         your orders. New here? Create an account first; it only takes a minute.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Link
+        <Link rel="nofollow"
           href="/login?next=/contact"
           className="inline-flex h-11 items-center bg-ink px-6 text-xs font-semibold tracking-[0.16em] text-white uppercase"
         >
           Sign in
         </Link>
-        <Link
+        <Link rel="nofollow"
           href="/register"
           className="inline-flex h-11 items-center border border-border-subtle bg-white px-6 text-xs font-semibold tracking-[0.16em] uppercase"
         >

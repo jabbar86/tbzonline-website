@@ -66,14 +66,14 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
           <Suspense>
             <StoreSearch />
           </Suspense>
-          <Link
+          <Link rel="nofollow"
             href="/account/wishlist"
             aria-label="Wishlist"
             className="hidden text-ink-soft hover:text-ink sm:flex"
           >
             <Heart className="size-5" />
           </Link>
-          <Link
+          <Link rel="nofollow"
             href="/account/notifications"
             aria-label={
               unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'
@@ -87,7 +87,7 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
               </span>
             ) : null}
           </Link>
-          <Link href="/account" aria-label="Account" className="text-ink-soft hover:text-ink">
+          <Link rel="nofollow" href="/account" aria-label="Account" className="text-ink-soft hover:text-ink">
             <User className="size-5" />
           </Link>
           <Link
@@ -143,7 +143,7 @@ export function Navbar({ unread = 0 }: { unread?: number }) {
                 {link.label}
               </Link>
             ))}
-            <Link
+            <Link rel="nofollow"
               href="/account/wishlist"
               className="py-3 text-sm font-semibold tracking-[0.14em] text-ink-soft uppercase sm:hidden"
               onClick={() => setOpen(false)}

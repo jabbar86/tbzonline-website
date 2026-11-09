@@ -69,7 +69,7 @@ export default async function GuestOrderPage({
               Create an account with the email you used for this order. Once you
               confirm it, this order and any others appear in your account.
             </p>
-            <Link
+            <Link rel="nofollow"
               href="/register"
               className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
             >

@@ -25,7 +25,7 @@ export function WishlistButton({
     // Sending them back here afterwards, so saving a piece does not cost them
     // their place.
     return (
-      <Link
+      <Link rel="nofollow"
         href={`/login?next=${encodeURIComponent(`/product/${slug}`)}`}
         className="inline-flex h-12 items-center justify-center gap-2 border border-border-subtle px-5 text-xs font-semibold tracking-[0.16em] uppercase hover:border-ink"
       >
