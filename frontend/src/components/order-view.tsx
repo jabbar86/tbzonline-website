@@ -120,6 +120,29 @@ export function OrderView({
         </span>
       </div>
 
+      {order.shipsBy ? (
+        <p className="mt-6 border border-border-subtle bg-canvas px-4 py-3 text-sm text-ink-soft">
+          {order.shipsBy >= todayInIndia() ? (
+            <>
+              <strong className="text-ink">
+                Expected to ship by {shipsByLabel(order.shipsBy)}.
+              </strong>{' '}
+              We pack orders Monday to Saturday (excluding public holidays) and
+              will email you the tracking details as soon as it is on the way.
+            </>
+          ) : (
+            // Past the promised day: say so plainly rather than show a date
+            // that has already gone.
+            <>
+              <strong className="text-ink">
+                Your order is taking a little longer than usual to pack.
+              </strong>{' '}
+              We will email you the tracking details as soon as it ships.
+            </>
+          )}
+        </p>
+      ) : null}
+
       {order.shipments.length > 0 ? (
         <Tracking shipments={order.shipments} />
       ) : null}
@@ -340,4 +363,19 @@ function Row({
       <dd>{value}</dd>
     </div>
   );
+}
+
+/** "Fri, 13 Nov" for a YYYY-MM-DD date. */
+function shipsByLabel(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** Today's date (YYYY-MM-DD) in India. */
+function todayInIndia(): string {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 }
