@@ -26,8 +26,8 @@ import type {
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 function trustPoints(settings: ShopSettings | null) {
-  // Follows the shipping setting: a zero flat rate means every prepaid order
-  // is free (cash on delivery carries its own charge).
+  // Follows the shipping setting: a zero flat rate means every order is free
+  // (cash on delivery included; its advance counts towards the total).
   const shippingText =
     settings?.shippingFee === 0
       ? 'On all orders'

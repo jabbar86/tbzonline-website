@@ -21,7 +21,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-free-shipping',
     question: 'Do you offer free shipping?',
     answer:
-      'Yes — every order ships free within India, whatever its value. We accept online payment only (UPI, cards and netbanking); cash on delivery is not available.',
+      'Yes — every order ships free within India, whatever its value. Pay online (UPI, cards and netbanking), or choose cash on delivery: pay a ₹150 advance online to confirm the order and the rest in cash when it arrives.',
   },
   {
     id: 'faq-exchange',
