@@ -1,0 +1,245 @@
+/**
+ * Browser test of what a customer sees after paying: the "Order placed"
+ * celebration (online and COD advance, guest and signed in), the failure
+ * notice, and the cases that must show neither. Runs the real shop in
+ * `next dev` against e2e/mock-api.mjs, so no Cashfree or database is used.
+ *
+ *   npm run test:e2e
+ *
+ * First time only: npx playwright-core install chromium-headless-shell
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const __dirname = import.meta.dirname;
+
+const ROOT = path.resolve(__dirname, '..');
+const SITE_PORT = 3610;
+const API_PORT = 4610;
+const SITE = `http://localhost:${SITE_PORT}`;
+
+function portInUse(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect(port, '127.0.0.1');
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => resolve(false));
+  });
+}
+
+async function waitFor(url, ms = 180000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try { const r = await fetch(url); if (r.status < 500) return; } catch {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error(`Timed out waiting for ${url}`);
+}
+
+async function startServers() {
+  // `next dev` shares .next with the usual dev server: never run alongside it.
+  if (await portInUse(4200)) {
+    throw new Error('The website dev server (port 4200) is running. Stop it first, then run this again.');
+  }
+  for (const port of [SITE_PORT, API_PORT]) {
+    if (await portInUse(port)) throw new Error(`Port ${port} is busy.`);
+  }
+  const api = spawn(process.execPath, [path.join(__dirname, 'mock-api.mjs')], { stdio: 'ignore' });
+  const site = spawn('npx', ['next', 'dev', '-p', String(SITE_PORT)], {
+    cwd: ROOT,
+    env: { ...process.env, API_URL: `http://localhost:${API_PORT}` },
+    stdio: 'ignore',
+    detached: true,
+  });
+  const stop = () => {
+    api.kill();
+    try { process.kill(-site.pid); } catch {}
+  };
+  process.on('exit', stop);
+  process.on('SIGINT', () => { stop(); process.exit(130); });
+  await waitFor(`http://localhost:${API_PORT}/store/settings`);
+  await waitFor(`${SITE}/`);
+  // Compile the pages under test once, so the timed checks are not racing it.
+  for (const p of ['/orders/ORD-ONLINE?key=k3y', '/cart?unpaid=ORD-FAILED', '/checkout/return?order=ORD-REFUNDED&key=k3y']) {
+    await fetch(SITE + p).catch(() => {});
+  }
+  return stop;
+}
+
+const OUT = path.join(__dirname, 'output') + '/';
+mkdirSync(OUT, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
+
+async function page(browser, opts = {}) {
+  const ctx = await browser.newContext({ viewport: opts.viewport ?? { width: 1280, height: 900 }, reducedMotion: opts.reducedMotion ?? 'no-preference' });
+  if (opts.signedIn) await ctx.addCookies([{ name: 'tbz_customer_session', value: 'test-session', url: SITE }]);
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  p.on('pageerror', (e) => errors.push(e.message));
+  return { ctx, p, errors };
+}
+const failure = (p) => p.locator('[role="status"]:has-text("Payment did not go through")');
+const ITEM = { productId: 'p1', slug: 'pakistani-suit', name: 'Pakistani Suit', price: '2499.00', qty: 1, image: null, size: 'M' };
+const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")');
+
+(async () => {
+  const stop = await startServers();
+  const browser = await chromium.launch();
+
+  // 1. Guest, paid online: return page -> order page with ?paid=1 -> celebration.
+  {
+    const { ctx, p, errors } = await page(browser);
+    await p.goto(SITE + '/'); // seed a guest bag in this tab, as checkout leaves it
+    await p.evaluate(() => { sessionStorage.setItem('tbz_cart', JSON.stringify([{ productId: 'p1', qty: 1 }])); sessionStorage.setItem('tbz_cart_pending', '1'); });
+    await p.goto(SITE + '/checkout/return?order=ORD-ONLINE&key=k3y');
+    await p.waitForURL(/\/orders\/ORD-ONLINE/, { timeout: 15000 }).catch(() => {});
+    const u = new URL(p.url());
+    check('guest online: return page redirects to the order with paid=1', u.pathname === '/orders/ORD-ONLINE' && u.searchParams.get('paid') === '1', p.url());
+    await p.waitForTimeout(900);
+    check('guest online: celebration visible', await celebration(p).isVisible());
+    check('guest online: shows order number', await celebration(p).getByText('ORD-ONLINE').isVisible());
+    check('guest online: says "Payment received."', await celebration(p).getByText('Payment received.').isVisible());
+    const pieces = await p.locator('.celebrate-burst span').count();
+    const visibleMid = await p.$$eval('.celebrate-burst span', (s) => s.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length);
+    check('guest online: 28 confetti pieces, flying mid-animation', pieces === 28 && visibleMid > 10, `${visibleMid}/${pieces} visible at 0.9s`);
+    await p.screenshot({ path: OUT + 'guest-online-mid.png' });
+    await p.waitForTimeout(2500);
+    const visibleEnd = await p.$$eval('.celebrate-burst span', (s) => s.filter((e) => Number(getComputedStyle(e).opacity) > 0.01).length);
+    const tick = await p.$eval('.celebrate-tick', (e) => getComputedStyle(e).strokeDashoffset);
+    check('guest online: confetti gone and tick fully drawn at the end', visibleEnd === 0 && parseFloat(tick) === 0, `confetti left ${visibleEnd}, tick offset ${tick}`);
+    const bag = await p.evaluate(() => [sessionStorage.getItem('tbz_cart'), sessionStorage.getItem('tbz_cart_pending')]);
+    check('guest online: bag emptied after payment', (bag[0] === '[]' || bag[0] === null) && bag[1] === null, JSON.stringify(bag));
+    await p.screenshot({ path: OUT + 'guest-online-end.png', fullPage: true });
+    check('guest online: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2. Guest COD: advance wording and the cash balance.
+  {
+    const { ctx, p, errors } = await page(browser);
+    await p.goto(SITE + '/checkout/return?order=ORD-COD&key=k3y');
+    await p.waitForURL(/\/orders\/ORD-COD/, { timeout: 15000 }).catch(() => {});
+    check('guest COD: redirected with paid=1', p.url().includes('/orders/ORD-COD') && p.url().includes('paid=1'), p.url());
+    await p.waitForTimeout(2000);
+    const text = await celebration(p).innerText();
+    check('guest COD: says "Advance received" and ₹1,150 cash due', text.includes('Advance received.') && text.includes('₹1,150'), text.replace(/\s+/g, ' ').slice(0, 160));
+    check('guest COD: no "COD charge" wording', !text.includes('COD charge'));
+    check('guest COD: no browser errors', errors.length === 0, errors.join(' | '));
+    await p.screenshot({ path: OUT + 'guest-cod-end.png' });
+    await ctx.close();
+  }
+
+  // 3. Signed in, paid: lands on /account/orders/:id?paid=1 with the celebration.
+  {
+    const { ctx, p, errors } = await page(browser, { signedIn: true });
+    await p.goto(SITE + '/checkout/return?order=ORD-ONLINE');
+    await p.waitForURL(/\/account\/orders\//, { timeout: 15000 }).catch(() => {});
+    check('signed in: redirected to account order with paid=1', p.url().includes('/account/orders/id-online') && p.url().includes('paid=1'), p.url());
+    await p.waitForTimeout(1500);
+    check('signed in: celebration visible', await celebration(p).isVisible());
+    check('signed in: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 4. Opening an order normally (no paid=1) shows no celebration.
+  {
+    const { ctx, p } = await page(browser);
+    await p.goto(SITE + '/orders/ORD-ONLINE?key=k3y');
+    await p.waitForTimeout(800);
+    check('plain order link: no celebration', (await celebration(p).count()) === 0 && (await p.locator('.celebrate-burst').count()) === 0);
+    await ctx.close();
+  }
+
+  // 5. Unpaid outcomes never celebrate.
+  {
+    const { ctx, p } = await page(browser);
+    await p.goto(SITE + '/checkout/return?order=ORD-PENDING&key=k3y');
+    await p.getByRole('heading', { name: 'Payment not completed yet' }).waitFor({ timeout: 15000 }).catch(() => {});
+    check('pending payment: "Payment not completed yet", no celebration', (await p.getByRole('heading', { name: 'Payment not completed yet' }).isVisible()) && (await celebration(p).count()) === 0);
+    await p.goto(SITE + '/checkout/return?order=ORD-FAILED&key=k3y');
+    await p.waitForURL(/\/cart\?unpaid=/, { timeout: 15000 }).catch(() => {});
+    check('failed payment: back to the bag, no celebration', p.url().includes('/cart?unpaid=ORD-FAILED') && (await celebration(p).count()) === 0, p.url());
+    await ctx.close();
+  }
+
+  // 6. Reduced motion: finished tick straight away, no confetti.
+  {
+    const { ctx, p } = await page(browser, { reducedMotion: 'reduce' });
+    await p.goto(SITE + '/orders/ORD-ONLINE?key=k3y&paid=1');
+    await p.waitForTimeout(150);
+    const burst = await p.$eval('.celebrate-burst', (e) => getComputedStyle(e).display);
+    const tick = await p.$eval('.celebrate-tick', (e) => getComputedStyle(e).strokeDashoffset);
+    const textOpacity = await p.$eval('.celebrate-text', (e) => getComputedStyle(e).opacity);
+    check('reduced motion: no confetti, tick drawn, text shown immediately', burst === 'none' && parseFloat(tick) === 0 && textOpacity === '1', `burst ${burst}, tick ${tick}, text opacity ${textOpacity}`);
+    await ctx.close();
+  }
+
+  // 7. Phone width: fits, no sideways scroll even with confetti flying.
+  {
+    const { ctx, p } = await page(browser, { viewport: { width: 375, height: 812 } });
+    await p.goto(SITE + '/orders/ORD-COD?key=k3y&paid=1');
+    await p.waitForTimeout(1000);
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await p.screenshot({ path: OUT + 'phone-mid.png' });
+    check('phone (375px): no horizontal scroll during the burst', overflow <= 0, `overflow ${overflow}px`);
+    await ctx.close();
+  }
+
+  // 8. Failed payment: cart shows the animated failure, bag comes back.
+  {
+    const { ctx, p, errors } = await page(browser);
+    await p.goto(SITE + '/');
+    await p.evaluate((item) => { sessionStorage.setItem('tbz_cart', '[]'); sessionStorage.setItem('tbz_cart_pending', JSON.stringify({ orderNumber: 'ORD-FAILED', key: 'k3y', items: [item], at: Date.now() })); }, ITEM);
+    await p.goto(SITE + '/checkout/return?order=ORD-FAILED&key=k3y');
+    await p.waitForURL(/\/cart\?unpaid=/, { timeout: 15000 }).catch(() => {});
+    check('failed: lands on the cart with unpaid=ORD-FAILED', p.url().includes('/cart?unpaid=ORD-FAILED'), p.url());
+    await p.waitForTimeout(700);
+    check('failed: animated failure notice visible with the order number', (await failure(p).isVisible()) && (await failure(p).getByText('ORD-FAILED').isVisible()));
+    check('failed: no confetti on a failure', (await p.locator('.celebrate-burst').count()) === 0);
+    await p.screenshot({ path: OUT + 'failed-mid.png' });
+    await p.waitForTimeout(2000);
+    const marks = await p.$$eval('.failed-badge .celebrate-tick', (els) => els.map((e) => parseFloat(getComputedStyle(e).strokeDashoffset)));
+    check('failed: both strokes of the cross drawn at the end', marks.length === 2 && marks.every((m) => m === 0), JSON.stringify(marks));
+    const bag = await p.evaluate(() => JSON.parse(sessionStorage.getItem('tbz_cart') || '[]').length);
+    check('failed: the bag is given back', bag === 1 && (await p.getByText('Pakistani Suit').first().isVisible()), `items ${bag}`);
+    await p.screenshot({ path: OUT + 'failed-end.png', fullPage: true });
+    check('failed: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 9. Terminal "did not go through" page (e.g. refunded) uses the same notice.
+  {
+    const { ctx, p, errors } = await page(browser);
+    await p.goto(SITE + '/checkout/return?order=ORD-REFUNDED&key=k3y');
+    await p.waitForTimeout(2000);
+    check('not paid page: animated failure notice and Continue shopping', (await failure(p).isVisible()) && (await p.getByRole('link', { name: 'Continue shopping' }).isVisible()));
+    await p.screenshot({ path: OUT + 'not-paid-end.png' });
+    check('not paid page: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 10. Failure at phone width with reduced motion: still, and fits.
+  {
+    const { ctx, p } = await page(browser, { viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
+    await p.goto(SITE + '/cart?unpaid=ORD-FAILED');
+    await p.waitForTimeout(200);
+    const anim = await p.$eval('.failed-badge', (e) => getComputedStyle(e).animationName);
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check('failed, reduced motion on a phone: no shake, no sideways scroll', anim === 'none' && overflow <= 0, `animation ${anim}, overflow ${overflow}px`);
+    await ctx.close();
+  }
+
+  await browser.close();
+  stop();
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});

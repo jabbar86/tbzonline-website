@@ -6,7 +6,8 @@
     "dev": "next dev -p 4200",
     "build": "next build",
     "start": "next start -p 4200",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:e2e": "node e2e/checkout.e2e.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.33.0",
@@ -21,6 +22,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "^1.65.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
