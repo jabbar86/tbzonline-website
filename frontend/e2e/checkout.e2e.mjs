@@ -127,8 +127,9 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     check('guest COD: redirected with paid=1', p.url().includes('/orders/ORD-COD') && p.url().includes('paid=1'), p.url());
     await p.waitForTimeout(2000);
     const text = await celebration(p).innerText();
-    check('guest COD: says "Advance received" and ₹1,150 cash due', text.includes('Advance received.') && text.includes('₹1,150'), text.replace(/\s+/g, ' ').slice(0, 160));
-    check('guest COD: no "COD charge" wording', !text.includes('COD charge'));
+    check('guest COD: says "COD charge received" and ₹1,650 cash due', text.includes('COD charge received.') && text.includes('₹1,650'), text.replace(/\s+/g, ' ').slice(0, 160));
+    const summary = await p.locator('main').innerText();
+    check('guest COD: order shows the ₹150 charge and ₹1,800 total', summary.includes('Cash on delivery charge') && summary.includes('₹1,800'));
     check('guest COD: no browser errors', errors.length === 0, errors.join(' | '));
     await p.screenshot({ path: OUT + 'guest-cod-end.png' });
     await ctx.close();
@@ -187,6 +188,31 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await p.screenshot({ path: OUT + 'phone-mid.png' });
     check('phone (375px): no horizontal scroll during the burst', overflow <= 0, `overflow ${overflow}px`);
+    await ctx.close();
+  }
+
+  // 7b. Checkout summary: COD adds ₹150 on top (₹1,650 -> ₹1,800).
+  {
+    const { ctx, p, errors } = await page(browser);
+    await p.goto(SITE + '/');
+    await p.evaluate((item) => sessionStorage.setItem('tbz_cart', JSON.stringify([item])), { ...ITEM, price: '1650.00' });
+    await p.goto(SITE + '/checkout');
+    // main dl: the checkout summary, not the (closed) bag drawer's.
+    const summary = () => p.locator('main dl').first().innerText().then((t) => t.replace(/\s+/g, ' '));
+    // Wait until the page is interactive, then pick COD and wait for it to apply.
+    await p.getByRole('button', { name: 'Pay ₹1,650' }).waitFor({ timeout: 15000 }).catch(() => {});
+    await p.getByText('Cash on delivery', { exact: true }).click();
+    await p.getByText('Cash on delivery charge').waitFor({ timeout: 10000 }).catch(() => {});
+    const cod = await summary();
+    check('checkout COD: ₹150 charge, ₹1,800 total, ₹150 now, ₹1,650 cash',
+      /Cash on delivery charge ₹150/.test(cod) && /Total ₹1,800/.test(cod) && /Pay now online \(COD charge\) ₹150/.test(cod) && /Pay in cash on delivery ₹1,650/.test(cod), cod);
+    check('checkout COD: button says Pay ₹150 & place COD order', await p.getByRole('button', { name: 'Pay ₹150 & place COD order' }).isVisible());
+    await p.screenshot({ path: OUT + 'checkout-cod.png', fullPage: true });
+    await p.getByText('Pay online', { exact: true }).click();
+    await p.getByText('Cash on delivery charge').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+    const online = await summary();
+    check('checkout online: no charge, ₹1,650 total', !/Cash on delivery charge/.test(online) && /Total ₹1,650/.test(online), online);
+    check('checkout: no browser errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 

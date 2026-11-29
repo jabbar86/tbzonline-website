@@ -103,11 +103,12 @@ export function CheckoutForm({
   const shipping = subtotal >= freeShippingAbove ? 0 : shippingFee;
   const discount = Math.min(coupon?.discount ?? 0, subtotal);
   const cod = method === 'cod';
-  const total = Math.max(0, subtotal - discount) + shipping;
-  // Cash on delivery costs nothing extra (same rule as the API): a small
-  // advance is paid online to confirm the order and counts towards the
-  // total, and the rest is paid in cash when it arrives.
-  const advance = Math.min(codAdvance, total);
+  // Cash on delivery costs extra (same rule as the API): the charge is added
+  // on top and paid online to confirm the order, and the items are paid in
+  // full in cash when they arrive (₹1,650 of items: ₹1,800 in all).
+  const codFee = cod ? codAdvance : 0;
+  const itemsTotal = Math.max(0, subtotal - discount) + shipping;
+  const total = itemsTotal + codFee;
   const awayFromFree = freeShippingAbove - subtotal;
 
   // While Cashfree's pop-up is open the bag is already set aside, so this
@@ -360,7 +361,7 @@ export function CheckoutForm({
               checked={method === 'cod'}
               onSelect={setMethod}
               title="Cash on delivery"
-              hint={`Pay ${formatCurrency(advance)} online now to confirm the order, and ${formatCurrency(total - advance)} in cash when it arrives.`}
+              hint={`${formatCurrency(codAdvance)} extra cash on delivery charge, paid online now to confirm the order. Then ${formatCurrency(itemsTotal)} in cash when it arrives.`}
             />
           ) : (
             <p className="text-xs text-ink-muted">
@@ -462,6 +463,12 @@ export function CheckoutForm({
               )}
             </dd>
           </div>
+          {cod ? (
+            <div className="flex justify-between">
+              <dt>Cash on delivery charge</dt>
+              <dd>{formatCurrency(codFee)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t border-border-subtle pt-2 text-base font-semibold">
             <dt>Total</dt>
             <dd>{formatCurrency(total)}</dd>
@@ -469,12 +476,12 @@ export function CheckoutForm({
           {cod ? (
             <>
               <div className="flex justify-between">
-                <dt>Pay now online (advance)</dt>
-                <dd>{formatCurrency(advance)}</dd>
+                <dt>Pay now online (COD charge)</dt>
+                <dd>{formatCurrency(codFee)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt>Pay in cash on delivery</dt>
-                <dd>{formatCurrency(total - advance)}</dd>
+                <dd>{formatCurrency(itemsTotal)}</dd>
               </div>
             </>
           ) : null}
@@ -509,7 +516,7 @@ export function CheckoutForm({
           {pending
             ? 'Taking you to payment…'
             : cod
-              ? `Pay ${formatCurrency(advance)} & place COD order`
+              ? `Pay ${formatCurrency(codFee)} & place COD order`
               : `Pay ${formatCurrency(total)}`}
         </button>
       </aside>

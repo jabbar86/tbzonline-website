@@ -16,7 +16,8 @@ const base = (o) => ({
 });
 const ORDERS = {
   'ORD-ONLINE': base({ id: 'id-online', orderNumber: 'ORD-ONLINE' }),
-  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1300.00', total: '1300.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z' }),
+  // ₹1,650 of items + ₹150 COD charge = ₹1,800: ₹150 paid online, ₹1,650 cash.
+  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z' }),
   'ORD-PENDING': base({ id: 'id-pending', orderNumber: 'ORD-PENDING', paymentStatus: 'pending', status: 'pending' }),
   'ORD-REFUNDED': base({ id: 'id-refunded', orderNumber: 'ORD-REFUNDED', paymentStatus: 'refunded', status: 'cancelled' }),
   'ORD-FAILED': base({ id: 'id-failed', orderNumber: 'ORD-FAILED', paymentStatus: 'pending', status: 'pending', lastAttempt: 'failed' }),
@@ -30,6 +31,8 @@ http.createServer((req, res) => {
   const p = url.pathname;
   const authed = req.headers.authorization === `Bearer ${TOKEN}`;
   let m;
+  // The bag is re-checked against the catalogue at checkout.
+  if (p === '/store/products/pakistani-suit') return send(res, 200, { id: 'p1', slug: 'pakistani-suit', name: 'Pakistani Suit', sellingPrice: '1650.00', compareAtPrice: null, stockQty: 5, trackInventory: true, description: null, fabricType: null, collection: null, images: [], variants: [] });
   if (p === '/store/auth/me') return authed ? send(res, 200, { id: 'c1', email: 'buyer@example.com', fullName: 'Test Buyer', emailVerified: true }) : send(res, 401, { message: 'Unauthorized' });
   if (p === '/store/settings') return send(res, 200, { shippingFee: 0, freeShippingAbove: 0, codAdvance: 150, codEnabled: true });
   if ((m = p.match(/^\/store\/guest\/orders\/([^/]+)\/reconcile$/)) && req.method === 'POST') {
