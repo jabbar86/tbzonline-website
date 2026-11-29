@@ -2,7 +2,7 @@ import { LoadingAnnouncement, Skeleton } from '@/components/skeleton';
 
 export default function Loading() {
   return (
-    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-5 sm:py-12 lg:grid-cols-2 lg:gap-12">
+    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-5 sm:py-12 lg:grid-cols-2 lg:gap-12 min-h-svh">
       <LoadingAnnouncement label="Loading product" />
       <Skeleton className="aspect-[4/5] w-full rounded-lg" />
       <div className="flex flex-col gap-4">

@@ -230,25 +230,30 @@ export default async function ShopPage({
                 No products match this filter yet.
               </p>
             ) : (
-              <div className={`mt-6 grid gap-6 ${gridClass}`}>
-                {products.rows.map((product, index) => (
-                  <Reveal
-                    key={product.id}
-                    // Only the first row is staggered; past that the delay
-                    // would outlast the scroll and read as lag.
-                    delay={Math.min(index, 3) * 70}
-                  >
-                    <ProductCard
-                      product={product}
-                      badge={
-                        Number(product.compareAtPrice) > Number(product.sellingPrice)
-                          ? 'Sale'
-                          : undefined
-                      }
-                    />
-                  </Reveal>
-                ))}
-              </div>
+              <>
+                {/* Product names are h3s; this keeps the outline h1 > h2 > h3
+                    for screen readers without changing the look. */}
+                <h2 className="sr-only">Products</h2>
+                <div className={`mt-6 grid gap-6 ${gridClass}`}>
+                  {products.rows.map((product, index) => (
+                    <Reveal
+                      key={product.id}
+                      // Only the first row is staggered; past that the delay
+                      // would outlast the scroll and read as lag.
+                      delay={Math.min(index, 3) * 70}
+                    >
+                      <ProductCard
+                        product={product}
+                        badge={
+                          Number(product.compareAtPrice) > Number(product.sellingPrice)
+                            ? 'Sale'
+                            : undefined
+                        }
+                      />
+                    </Reveal>
+                  ))}
+                </div>
+              </>
             )}
 
             <ShopPagination
