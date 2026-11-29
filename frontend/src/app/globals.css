@@ -258,12 +258,36 @@ label:has(input:disabled) {
   }
 }
 
+/* Payment failed: the same draw-in, the cross in two strokes, then a small
+   shake, like a head saying no. */
+.failed-cross-2 {
+  animation-delay: 0.8s;
+}
+
+.failed-badge {
+  animation:
+    tbz-badge 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both,
+    tbz-shake 0.45s ease-in-out 1.05s;
+}
+
+@keyframes tbz-shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Skip straight to the finished state: tick drawn, words in, no burst. */
   .celebrate-burst {
     display: none;
   }
   .celebrate-badge,
+  .failed-badge,
   .celebrate-text,
   .celebrate-ring,
   .celebrate-tick {

@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { restorePendingCart } from '@/lib/cart';
+import { OrderFailed } from '@/components/order-failed';
 
 /**
  * Shown when a shopper is sent back from a payment that did not go through
@@ -20,13 +21,9 @@ export function UnpaidNotice() {
   if (!order) return null;
 
   return (
-    <p
-      role="status"
-      className="mt-6 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft"
-    >
-      <strong className="text-ink">Payment did not go through</strong>, so order{' '}
-      {order} was not placed and nothing was charged. Your items are still in
-      your bag: check out again when you are ready.
-    </p>
+    <OrderFailed orderNumber={order}>
+      The order was not placed and nothing was charged. Your items are still
+      in your bag: check out again when you are ready.
+    </OrderFailed>
   );
 }

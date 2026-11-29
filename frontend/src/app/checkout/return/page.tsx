@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { refreshOrderPayment } from '@/app/actions/checkout';
 import { CheckAgain } from './check-again';
+import { OrderFailed } from '@/components/order-failed';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,14 +85,15 @@ export default async function PaymentReturnPage({
   }
 
   return (
-    <Shell title="Payment did not go through">
-      <p className="text-sm text-ink-muted">
-        Order {result.orderNumber} was not paid, so nothing has been charged and
-        the items are back in stock. Your bag is still here if you want to try
-        again.
-      </p>
-      <Actions guestKey={key} />
-    </Shell>
+    <main className="mx-auto max-w-2xl px-4 py-12 sm:px-5 sm:py-16">
+      <OrderFailed orderNumber={result.orderNumber}>
+        The order was not paid, so nothing has been charged and the items are
+        back in stock. Your bag is still here if you want to try again.
+      </OrderFailed>
+      <div className="flex justify-center">
+        <Actions guestKey={key} />
+      </div>
+    </main>
   );
 }
 
