@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
 import { TrackEvent } from '@/components/track-event';
 import { CancelOrder } from '@/components/cancel-order';
+import { OrderCelebration } from '@/components/order-celebration';
 import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { safeHref } from '@/lib/safe-url';
@@ -38,7 +39,7 @@ export function OrderView({
   extras?: ReactNode;
 }) {
   const cancelled = order.status === 'cancelled';
-  // What reached us online: the whole order if prepaid, else the COD charge.
+  // What reached us online: the whole order if prepaid, else the COD advance.
   const paidOnline =
     order.paymentStatus === 'paid'
       ? Number(order.total)
@@ -88,13 +89,12 @@ export function OrderView({
               })),
             }}
           />
-          <p className="mt-4 border border-accent-ink/30 bg-canvas px-4 py-3 text-sm text-ink-soft">
+          <OrderCelebration orderNumber={order.orderNumber}>
             {advance > 0 ? (
               <>
                 <strong>{paidLabel} received.</strong> Your COD order is
-                confirmed.
-                Please keep {formatCurrency(cashDue)} ready in cash for
-                delivery — everything about it is below.
+                confirmed. Please keep {formatCurrency(cashDue)} ready in cash
+                for delivery — everything about it is below.
               </>
             ) : (
               <>
@@ -102,7 +102,7 @@ export function OrderView({
                 moving to dispatch — everything about it is below.
               </>
             )}
-          </p>
+          </OrderCelebration>
         </>
       ) : null}
 
