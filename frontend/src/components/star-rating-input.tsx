@@ -55,7 +55,7 @@ export function StarRatingInput({
                 aria-hidden
                 className={`${large ? 'size-10' : 'size-7'} transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
                   score <= shown
-                    ? 'fill-accent text-accent'
+                    ? 'fill-star text-star'
                     : 'fill-transparent text-border-subtle'
                 }`}
               />

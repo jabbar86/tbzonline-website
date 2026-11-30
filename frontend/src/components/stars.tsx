@@ -20,7 +20,7 @@ export function Stars({
           aria-hidden
           className={`${className} ${
             value <= rating
-              ? 'fill-accent text-accent'
+              ? 'fill-star text-star'
               : 'fill-transparent text-border-subtle'
           }`}
         />
