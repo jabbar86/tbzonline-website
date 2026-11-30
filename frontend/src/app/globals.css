@@ -297,3 +297,24 @@ label:has(input:disabled) {
     stroke-dashoffset: 0;
   }
 }
+
+/* Review popup after a successful order: a gentle rise in. */
+.review-popup::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.review-popup[open] {
+  animation: review-popup-in 260ms ease-out;
+}
+.review-popup[open]::backdrop {
+  animation: review-popup-fade 260ms ease-out;
+}
+@keyframes review-popup-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+@keyframes review-popup-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-popup[open],
+  .review-popup[open]::backdrop { animation: none; }
+}

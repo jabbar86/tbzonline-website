@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { OrderView } from '@/components/order-view';
-import { ReviewInvite } from '@/components/review-invite';
+import { ReviewInvite, ReviewPopup } from '@/components/review-invite';
 import { formatDate } from '@/lib/format';
 import {
   EXCHANGE_WINDOW_DAYS,
@@ -43,7 +43,7 @@ export default async function OrderDetailPage({
           {order.status === 'delivered' ? (
             <ReviewInvite items={order.items} />
           ) : justPaid && order.status !== 'cancelled' ? (
-            <ReviewInvite items={order.items} justPlaced />
+            <ReviewPopup orderKey={order.id} items={order.items} signedIn />
           ) : null}
           {exchange ? (
             <ExchangeWindow

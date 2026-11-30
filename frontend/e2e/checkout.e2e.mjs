@@ -132,6 +132,22 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     check('guest COD: order shows the ₹150 charge and ₹1,800 total', summary.includes('Cash on delivery charge') && summary.includes('₹1,800'));
     check('guest COD: no browser errors', errors.length === 0, errors.join(' | '));
     await p.screenshot({ path: OUT + 'guest-cod-end.png' });
+
+    // Optional review popup: opens after the celebration, asks a guest to sign in.
+    const popup = p.locator('dialog.review-popup');
+    await popup.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    check('review popup (guest): opens after the order', await popup.isVisible());
+    const link = popup.getByRole('link', { name: /Sign in to review Pakistani Suit/ });
+    const href = (await link.getAttribute('href').catch(() => null)) ?? '';
+    check('review popup (guest): asks to sign in, then back to the review form', href === '/login?next=' + encodeURIComponent('/product/pakistani-suit#reviews'), href);
+    check('review popup (guest): says to sign in first', (await popup.innerText()).includes('please sign in first'));
+    await p.screenshot({ path: OUT + 'review-popup-guest.png' });
+    await popup.getByRole('button', { name: 'Maybe later' }).click();
+    check('review popup: Maybe later closes it', !(await popup.isVisible()));
+    await p.reload();
+    await p.waitForTimeout(3000);
+    check('review popup: not shown again on refresh', !(await p.locator('dialog.review-popup').isVisible()));
+    check('review popup (guest): no browser errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 
@@ -143,6 +159,13 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     check('signed in: redirected to account order with paid=1', p.url().includes('/account/orders/id-online') && p.url().includes('paid=1'), p.url());
     await p.waitForTimeout(1500);
     check('signed in: celebration visible', await celebration(p).isVisible());
+    const popup = p.locator('dialog.review-popup');
+    await popup.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const href = (await popup.getByRole('link', { name: /^Review Pakistani Suit/ }).getAttribute('href').catch(() => null)) ?? '';
+    check('review popup (signed in): straight to the review form', href === '/product/pakistani-suit#reviews', href);
+    await p.screenshot({ path: OUT + 'review-popup-signed-in.png' });
+    await p.keyboard.press('Escape');
+    check('review popup (signed in): Esc closes it', !(await popup.isVisible()));
     check('signed in: no browser errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -153,6 +176,8 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await p.goto(SITE + '/orders/ORD-ONLINE?key=k3y');
     await p.waitForTimeout(800);
     check('plain order link: no celebration', (await celebration(p).count()) === 0 && (await p.locator('.celebrate-burst').count()) === 0);
+    await p.waitForTimeout(2000);
+    check('plain order link: no review popup', (await p.locator('dialog.review-popup').count()) === 0);
     await ctx.close();
   }
 

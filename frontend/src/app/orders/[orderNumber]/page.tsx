@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { ApiError, publicFetch } from '@/lib/api';
 import { OrderView } from '@/components/order-view';
-import { ReviewInvite } from '@/components/review-invite';
+import { ReviewPopup } from '@/components/review-invite';
+import { SESSION_COOKIE } from '@/lib/session';
 import type { CustomerOrderDetail } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +59,8 @@ export default async function GuestOrderPage({
     );
   }
 
+  const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-5 sm:py-12">
       <OrderView
@@ -65,7 +69,11 @@ export default async function GuestOrderPage({
         extras={
           <>
             {paid === '1' && order.status !== 'cancelled' ? (
-              <ReviewInvite items={order.items} justPlaced />
+              <ReviewPopup
+                orderKey={order.orderNumber}
+                items={order.items}
+                signedIn={signedIn}
+              />
             ) : null}
             <aside className="mt-6 border border-border-subtle bg-canvas p-4 text-sm text-ink-soft">
               <p>
