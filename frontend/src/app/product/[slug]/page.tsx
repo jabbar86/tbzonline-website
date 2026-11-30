@@ -130,6 +130,9 @@ export default async function ProductPage({
         : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
     },
+    // Only from real published reviews: Google forbids made-up ratings, so a
+    // product with none has no aggregateRating (Search Console lists that
+    // as a non-critical "missing field", which is expected).
     ...(rated.length
       ? {
           aggregateRating: {
@@ -138,7 +141,22 @@ export default async function ProductPage({
               rated.reduce((sum, review) => sum + review.rating, 0) / rated.length
             ).toFixed(1),
             reviewCount: rated.length,
+            bestRating: 5,
+            worstRating: 1,
           },
+          // The latest few, so the rating has reviews behind it.
+          review: rated.slice(0, 5).map((review) => ({
+            '@type': 'Review',
+            author: { '@type': 'Person', name: review.customerName },
+            datePublished: review.createdAt.slice(0, 10),
+            reviewRating: {
+              '@type': 'Rating',
+              ratingValue: review.rating,
+              bestRating: 5,
+              worstRating: 1,
+            },
+            ...(review.body ? { reviewBody: review.body } : {}),
+          })),
         }
       : {}),
   };

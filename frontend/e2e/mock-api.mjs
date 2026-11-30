@@ -31,8 +31,12 @@ http.createServer((req, res) => {
   const p = url.pathname;
   const authed = req.headers.authorization === `Bearer ${TOKEN}`;
   let m;
+  if (p === '/store/products/pakistani-suit/reviews') return send(res, 200, { rows: [
+    { id: 'r1', rating: 5, body: 'Beautiful fabric.', createdAt: '2026-11-20T10:00:00Z', customerName: 'Ayesha' },
+    { id: 'r2', rating: 4, body: null, createdAt: '2026-11-18T10:00:00Z', customerName: 'Sana' },
+  ] });
   // The bag is re-checked against the catalogue at checkout.
-  if (p === '/store/products/pakistani-suit') return send(res, 200, { id: 'p1', slug: 'pakistani-suit', name: 'Pakistani Suit', sellingPrice: '1650.00', compareAtPrice: null, stockQty: 5, trackInventory: true, description: null, fabricType: null, collection: null, images: [], variants: [] });
+  if (p === '/store/products/pakistani-suit') return send(res, 200, { id: 'p1', slug: 'pakistani-suit', name: 'Pakistani Suit', sku: 'PS-1', sellingPrice: '1650.00', compareAtPrice: null, stockQty: 5, trackInventory: true, description: null, fabricType: null, collection: null, images: [], variants: [] });
   if (p === '/store/auth/me') return authed ? send(res, 200, { id: 'c1', email: 'buyer@example.com', fullName: 'Test Buyer', emailVerified: true }) : send(res, 401, { message: 'Unauthorized' });
   if (p === '/store/settings') return send(res, 200, { shippingFee: 0, freeShippingAbove: 0, codAdvance: 150, codEnabled: true });
   if ((m = p.match(/^\/store\/guest\/orders\/([^/]+)\/reconcile$/)) && req.method === 'POST') {

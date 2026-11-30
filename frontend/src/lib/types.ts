@@ -78,7 +78,7 @@ export interface ShopSettings {
   currency: string;
   freeShippingAbove: number;
   shippingFee: number;
-  /** Paid online up front on a COD order and deducted from the cash due. */
+  /** COD charge per piece, added on top and paid online up front. */
   codAdvance?: number;
   /** Checkout offers cash on delivery only while this is true. */
   codEnabled?: boolean;

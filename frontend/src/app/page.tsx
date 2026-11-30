@@ -27,7 +27,8 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 function trustPoints(settings: ShopSettings | null) {
   // Follows the shipping setting: a zero flat rate means every order ships
-  // free (cash on delivery adds its own ₹150 charge, which is not shipping).
+  // free (cash on delivery adds its own ₹150-per-piece charge, which is not
+  // shipping).
   const shippingText =
     settings?.shippingFee === 0
       ? 'On all orders'

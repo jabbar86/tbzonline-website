@@ -21,7 +21,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-free-shipping',
     question: 'Do you offer free shipping?',
     answer:
-      'Yes — every order ships free within India, whatever its value. Pay online (UPI, cards and netbanking), or choose cash on delivery for an extra ₹150 COD charge, paid online to confirm the order; the order amount is then paid in cash when it arrives.',
+      'Yes — every order ships free within India, whatever its value. Pay online (UPI, cards and netbanking), or choose cash on delivery for an extra ₹150 COD charge per piece (₹300 for two), paid online to confirm the order; the order amount is then paid in cash when it arrives.',
   },
   {
     id: 'faq-exchange',

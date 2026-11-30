@@ -216,6 +216,33 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await ctx.close();
   }
 
+  // 7c. COD charge is per piece: two dresses add ₹300.
+  {
+    const { ctx, p } = await page(browser);
+    await p.goto(SITE + '/');
+    await p.evaluate((item) => sessionStorage.setItem('tbz_cart', JSON.stringify([item])), { ...ITEM, price: '1650.00', qty: 2 });
+    await p.goto(SITE + '/checkout');
+    await p.getByRole('button', { name: 'Pay ₹3,300' }).waitFor({ timeout: 15000 }).catch(() => {});
+    await p.getByText('Cash on delivery', { exact: true }).click();
+    await p.getByText('Cash on delivery charge').waitFor({ timeout: 10000 }).catch(() => {});
+    const two = (await p.locator('main dl').first().innerText()).replace(/\s+/g, ' ');
+    check('checkout COD, 2 dresses: ₹300 charge (2 × ₹150), ₹3,600 total, ₹300 now, ₹3,300 cash',
+      /Cash on delivery charge \(2 × ₹150\) ₹300/.test(two) && /Total ₹3,600/.test(two) && /Pay now online \(COD charge\) ₹300/.test(two) && /Pay in cash on delivery ₹3,300/.test(two), two);
+    check('checkout COD, 2 dresses: button says Pay ₹300', await p.getByRole('button', { name: 'Pay ₹300 & place COD order' }).isVisible());
+    await p.screenshot({ path: OUT + 'checkout-cod-2.png', fullPage: true });
+    await ctx.close();
+  }
+
+  // 7d. Product page tells Google the rating and the reviews behind it.
+  {
+    const { ctx, p } = await page(browser);
+    await p.goto(SITE + '/product/pakistani-suit');
+    const ld = JSON.parse((await p.locator('script[type="application/ld+json"]').first().textContent()) || '{}');
+    check('product data: aggregateRating 4.5 from 2 reviews', ld.aggregateRating?.ratingValue === '4.5' && ld.aggregateRating?.reviewCount === 2, JSON.stringify(ld.aggregateRating));
+    check('product data: the 2 reviews with author, stars and date', Array.isArray(ld.review) && ld.review.length === 2 && ld.review[0].author?.name === 'Ayesha' && ld.review[0].reviewRating?.ratingValue === 5 && ld.review[0].datePublished === '2026-11-20', JSON.stringify(ld.review?.[0]));
+    await ctx.close();
+  }
+
   // 8. Failed payment: cart shows the animated failure, bag comes back.
   {
     const { ctx, p, errors } = await page(browser);

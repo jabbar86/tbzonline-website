@@ -103,10 +103,12 @@ export function CheckoutForm({
   const shipping = subtotal >= freeShippingAbove ? 0 : shippingFee;
   const discount = Math.min(coupon?.discount ?? 0, subtotal);
   const cod = method === 'cod';
-  // Cash on delivery costs extra (same rule as the API): the charge is added
-  // on top and paid online to confirm the order, and the items are paid in
-  // full in cash when they arrive (₹1,650 of items: ₹1,800 in all).
-  const codFee = cod ? codAdvance : 0;
+  // Cash on delivery costs extra (same rule as the API): ₹150 per piece,
+  // added on top and paid online to confirm the order; the items are paid
+  // in full in cash when they arrive (two ₹1,650 dresses: ₹300 now, ₹3,300
+  // cash, ₹3,600 in all).
+  const pieces = items.reduce((sum, item) => sum + item.qty, 0);
+  const codFee = cod ? codAdvance * pieces : 0;
   const itemsTotal = Math.max(0, subtotal - discount) + shipping;
   const total = itemsTotal + codFee;
   const awayFromFree = freeShippingAbove - subtotal;
@@ -361,7 +363,9 @@ export function CheckoutForm({
               checked={method === 'cod'}
               onSelect={setMethod}
               title="Cash on delivery"
-              hint={`${formatCurrency(codAdvance)} extra cash on delivery charge, paid online now to confirm the order. Then ${formatCurrency(itemsTotal)} in cash when it arrives.`}
+              hint={`${formatCurrency(codAdvance)} cash on delivery charge per piece${
+                pieces > 1 ? ` (${formatCurrency(codAdvance * pieces)} for ${pieces} pieces)` : ''
+              }, paid online now to confirm the order. Then ${formatCurrency(itemsTotal)} in cash when it arrives.`}
             />
           ) : (
             <p className="text-xs text-ink-muted">
@@ -465,7 +469,15 @@ export function CheckoutForm({
           </div>
           {cod ? (
             <div className="flex justify-between">
-              <dt>Cash on delivery charge</dt>
+              <dt>
+                Cash on delivery charge
+                {pieces > 1 ? (
+                  <span className="text-ink-muted">
+                    {' '}
+                    ({pieces} × {formatCurrency(codAdvance)})
+                  </span>
+                ) : null}
+              </dt>
               <dd>{formatCurrency(codFee)}</dd>
             </div>
           ) : null}
