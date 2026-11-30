@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ApiError, publicFetch } from '@/lib/api';
 import { OrderView } from '@/components/order-view';
+import { ReviewInvite } from '@/components/review-invite';
 import type { CustomerOrderDetail } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -62,19 +63,28 @@ export default async function GuestOrderPage({
         order={order}
         justPaid={paid === '1'}
         extras={
-          <aside className="mt-6 border border-border-subtle bg-canvas p-4 text-sm text-ink-soft">
-            <p>
-              <strong className="text-ink">Keep all your orders in one place.</strong>{' '}
-              Create an account with the email you used for this order. Once you
-              confirm it, this order and any others appear in your account.
-            </p>
-            <Link rel="nofollow"
-              href="/register"
-              className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
-            >
-              Create an account →
-            </Link>
-          </aside>
+          <>
+            {paid === '1' && order.status !== 'cancelled' ? (
+              <ReviewInvite items={order.items} justPlaced />
+            ) : null}
+            <aside className="mt-6 border border-border-subtle bg-canvas p-4 text-sm text-ink-soft">
+              <p>
+                <strong className="text-ink">
+                  Keep all your orders in one place.
+                </strong>{' '}
+                Create an account with the email you used for this order. Once
+                you confirm it, this order and any others appear in your
+                account.
+              </p>
+              <Link
+                rel="nofollow"
+                href="/register"
+                className="mt-3 inline-block text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+              >
+                Create an account →
+              </Link>
+            </aside>
+          </>
         }
       />
     </main>

@@ -2,16 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { OrderView } from '@/components/order-view';
+import { ReviewInvite } from '@/components/review-invite';
 import { formatDate } from '@/lib/format';
 import {
   EXCHANGE_WINDOW_DAYS,
   getShopSettings,
   whatsappChatUrl,
 } from '@/lib/settings';
-import type {
-  CustomerOrderDetail,
-  ShopSettings,
-} from '@/lib/types';
+import type { CustomerOrderDetail, ShopSettings } from '@/lib/types';
 
 export default async function OrderDetailPage({
   params,
@@ -42,7 +40,11 @@ export default async function OrderDetailPage({
       back={{ href: '/account/orders', label: 'All orders' }}
       extras={
         <>
-          {order.status === 'delivered' ? <ReviewInvite order={order} /> : null}
+          {order.status === 'delivered' ? (
+            <ReviewInvite items={order.items} />
+          ) : justPaid && order.status !== 'cancelled' ? (
+            <ReviewInvite items={order.items} justPlaced />
+          ) : null}
           {exchange ? (
             <ExchangeWindow
               {...exchange}
@@ -93,43 +95,6 @@ function exchangeWindow(
  * request yet — every case is reviewed by hand — so this hands off with as
  * much context prefilled as the link format allows.
  */
-/**
- * Asked only once the order is delivered. Review requests land best a few days
- * after the customer actually has the piece — and the API refuses a review
- * from anyone who has not taken delivery, so inviting one earlier would just
- * lead to a rejected form.
- */
-function ReviewInvite({ order }: { order: CustomerOrderDetail }) {
-  const reviewable = order.items.filter((item) => item.productSlug);
-
-  if (reviewable.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="mt-6 border border-border-subtle bg-canvas p-5">
-      <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
-        Your opinion
-      </p>
-      <p className="mt-2 text-sm text-ink-soft">
-        How was it? A short review helps the next customer decide.
-      </p>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {reviewable.map((item) => (
-          <li key={item.id}>
-            <Link
-              href={`/product/${item.productSlug}#reviews`}
-              className="inline-flex h-10 max-w-full items-center border border-border-subtle bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase hover:border-ink"
-            >
-              <span className="truncate">Review {item.productName}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function exchangeRequestUrl(
   order: CustomerOrderDetail,
   settings: ShopSettings | null,
@@ -220,5 +185,3 @@ function ExchangeWindow({
     </div>
   );
 }
-
-
