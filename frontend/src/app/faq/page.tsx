@@ -24,6 +24,12 @@ const DEFAULT_ITEMS: FaqItem[] = [
       'Yes — every order ships free within India, whatever its value. Pay online (UPI, cards and netbanking), or choose cash on delivery for an extra ₹150 COD charge per piece (₹300 for two), paid online to confirm the order; the order amount is then paid in cash when it arrives.',
   },
   {
+    id: 'faq-cancel',
+    question: 'Can I cancel my order or get a refund?',
+    answer:
+      'No. Once an order is placed it cannot be cancelled, and we do not offer refunds, so please check the size, colour and delivery address before you pay. If a piece arrives with a manufacturing defect, we will exchange it as set out on the Exchange policy page.',
+  },
+  {
     id: 'faq-exchange',
     question: 'Can I exchange or return an order?',
     answer:

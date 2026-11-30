@@ -60,7 +60,6 @@ export default async function GuestOrderPage({
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-5 sm:py-12">
       <OrderView
         order={order}
-        guestKey={typeof key === 'string' ? key : undefined}
         justPaid={paid === '1'}
         extras={
           <aside className="mt-6 border border-border-subtle bg-canvas p-4 text-sm text-ink-soft">

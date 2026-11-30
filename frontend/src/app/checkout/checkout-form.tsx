@@ -515,7 +515,12 @@ export function CheckoutForm({
             <Turnstile resetKey={error} />
           </div>
         ) : null}
-        <p className="mt-6 text-xs text-ink-muted">
+        {/* Store policy, said before they pay rather than after. */}
+        <p className="mt-6 text-xs font-medium text-ink-soft">
+          Orders cannot be cancelled once placed, and we do not offer
+          refunds. Please check your size, colour and address before paying.
+        </p>
+        <p className="mt-2 text-xs text-ink-muted">
           Cashfree&apos;s secure payment window opens right here, with a timer
           at the top. Please complete the payment within 15 minutes; after
           that the order expires and your items return to your bag.

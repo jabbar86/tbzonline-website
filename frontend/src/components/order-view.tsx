@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
 import { TrackEvent } from '@/components/track-event';
-import { CancelOrder } from '@/components/cancel-order';
 import { OrderCelebration } from '@/components/order-celebration';
 import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
@@ -29,11 +28,8 @@ export function OrderView({
   justPaid = false,
   back,
   extras,
-  guestKey,
 }: {
   order: CustomerOrderDetail;
-  /** A guest's order-link secret, for cancelling without an account. */
-  guestKey?: string;
   justPaid?: boolean;
   back?: { href: string; label: string };
   extras?: ReactNode;
@@ -147,21 +143,12 @@ export function OrderView({
         <Tracking shipments={order.shipments} />
       ) : null}
 
-      {order.canCancel ? (
-        <CancelOrder
-          orderId={order.id}
-          orderNumber={order.orderNumber}
-          guestKey={guestKey}
-          paidOnline={paidOnline > 0 ? formatCurrency(paidOnline) : null}
-        />
-      ) : null}
-
       {extras}
 
       {cancelled ? (
         <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
           {paidOnline > 0
-            ? `This order was cancelled. Our team will contact you about the refund of ${formatCurrency(paidOnline)} you paid online.`
+            ? 'This order was cancelled. Please get in touch if you have any questions about it.'
             : 'This order was cancelled. Nothing was charged, and any reserved stock has been returned.'}
         </p>
       ) : (
