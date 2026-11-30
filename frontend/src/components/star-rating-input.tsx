@@ -17,9 +17,11 @@ const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 export function StarRatingInput({
   name = 'rating',
   defaultValue = 0,
+  large = false,
 }: {
   name?: string;
   defaultValue?: number;
+  large?: boolean;
 }) {
   const [value, setValue] = useState(defaultValue);
   const [hover, setHover] = useState(0);
@@ -30,10 +32,7 @@ export function StarRatingInput({
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="text-sm">Your rating</legend>
-      <div
-        className="flex items-center gap-2"
-        onMouseLeave={() => setHover(0)}
-      >
+      <div className="flex items-center gap-2" onMouseLeave={() => setHover(0)}>
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((score) => (
             <label
@@ -54,7 +53,7 @@ export function StarRatingInput({
               />
               <Star
                 aria-hidden
-                className={`size-7 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+                className={`${large ? 'size-10' : 'size-7'} transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
                   score <= shown
                     ? 'fill-accent text-accent'
                     : 'fill-transparent text-border-subtle'
@@ -66,10 +65,7 @@ export function StarRatingInput({
             </label>
           ))}
         </div>
-        <span
-          aria-hidden
-          className="text-sm text-ink-muted"
-        >
+        <span aria-hidden className="text-sm text-ink-muted">
           {shown ? LABELS[shown] : 'Tap a star'}
         </span>
       </div>

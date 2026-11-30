@@ -137,10 +137,8 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     const popup = p.locator('dialog.review-popup');
     await popup.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     check('review popup (guest): opens after the order', await popup.isVisible());
-    const link = popup.getByRole('link', { name: /Sign in to review Pakistani Suit/ });
-    const href = (await link.getAttribute('href').catch(() => null)) ?? '';
-    check('review popup (guest): asks to sign in, then back to the review form', href === '/login?next=' + encodeURIComponent('/product/pakistani-suit#reviews'), href);
-    check('review popup (guest): says to sign in first', (await popup.innerText()).includes('please sign in first'));
+    check('review popup (guest): stars, quick comments and a comment box', (await popup.locator('input[name=rating]').count()) === 5 && (await popup.getByRole('button', { name: 'Beautiful design' }).isVisible()) && (await popup.locator('textarea[name=body]').isVisible()));
+    check('review popup (guest): says it will ask to sign in', (await popup.innerText()).includes('sign in'));
     await p.screenshot({ path: OUT + 'review-popup-guest.png' });
     await popup.getByRole('button', { name: 'Maybe later' }).click();
     check('review popup: Maybe later closes it', !(await popup.isVisible()));
@@ -148,6 +146,25 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await p.waitForTimeout(3000);
     check('review popup: not shown again on refresh', !(await p.locator('dialog.review-popup').isVisible()));
     check('review popup (guest): no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 2b. Guest fills the popup in: kept, then asked to sign in.
+  {
+    const { ctx, p } = await page(browser);
+    await p.goto(SITE + '/orders/ORD-COD?key=k3y&paid=1');
+    const popup = p.locator('dialog.review-popup');
+    await popup.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+    await popup.locator('label:has(input[name=rating][value="5"])').click();
+    await popup.getByRole('button', { name: 'Beautiful design' }).click();
+    await popup.getByRole('button', { name: 'Great value' }).click();
+    check('review popup: chips fill the comment', (await popup.locator('textarea[name=body]').inputValue()) === 'Beautiful design. Great value');
+    await popup.getByRole('button', { name: 'Sign in to submit' }).click();
+    await p.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
+    const u = new URL(p.url());
+    check('review popup (guest): submit goes to sign in, back to the review form', u.pathname === '/login' && u.searchParams.get('next') === '/product/pakistani-suit#reviews', p.url());
+    const draft = await p.evaluate(() => localStorage.getItem('tbz_review_draft'));
+    check('review popup (guest): rating and comment kept for after sign-in', draft === JSON.stringify({ slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' }), draft);
     await ctx.close();
   }
 
@@ -161,12 +178,30 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     check('signed in: celebration visible', await celebration(p).isVisible());
     const popup = p.locator('dialog.review-popup');
     await popup.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-    const href = (await popup.getByRole('link', { name: /^Review Pakistani Suit/ }).getAttribute('href').catch(() => null)) ?? '';
-    check('review popup (signed in): straight to the review form', href === '/product/pakistani-suit#reviews', href);
+    await popup.locator('label:has(input[name=rating][value="4"])').click();
+    await popup.getByRole('button', { name: 'Lovely colour' }).click();
     await p.screenshot({ path: OUT + 'review-popup-signed-in.png' });
+    await popup.getByRole('button', { name: 'Submit review' }).click();
+    await popup.getByText('Thank you!').waitFor({ timeout: 10000 }).catch(() => {});
+    check('review popup (signed in): submits right there and says thank you', await popup.getByText('Thank you!').isVisible());
     await p.keyboard.press('Escape');
     check('review popup (signed in): Esc closes it', !(await popup.isVisible()));
     check('signed in: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 3b. After sign-in, the product's review form has the guest's draft.
+  {
+    const { ctx, p, errors } = await page(browser, { signedIn: true });
+    await p.goto(SITE + '/');
+    await p.evaluate(() => localStorage.setItem('tbz_review_draft', JSON.stringify({ slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' })));
+    await p.goto(SITE + '/product/pakistani-suit#reviews');
+    await p.waitForTimeout(1500);
+    const form = p.locator('#reviews form');
+    const checked = await form.locator('input[name=rating]:checked').getAttribute('value').catch(() => null);
+    const body = await form.locator('textarea[name=body]').inputValue().catch(() => '');
+    check('review draft: filled in on the product page after sign-in', checked === '5' && body === 'Beautiful design. Great value', `${checked} / ${body}`);
+    check('review draft: no browser errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 

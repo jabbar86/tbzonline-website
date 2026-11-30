@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { StarRatingInput } from '@/components/star-rating-input';
 import {
   submitReview,
   type ReviewEligibility,
   type ReviewState,
 } from '@/app/actions/reviews';
+import { clearReviewDraft, useReviewDraft } from '@/lib/review-draft';
 
 const initial: ReviewState = {};
 
@@ -22,11 +23,21 @@ export function ReviewForm({
 }) {
   const action = submitReview.bind(null, slug);
   const [state, formAction, pending] = useActionState(action, initial);
+  // What a guest wrote in the post-order popup before signing in.
+  const saved = useReviewDraft(slug);
+  const draft = signedIn ? saved : null;
+  useEffect(() => {
+    if (state.message) clearReviewDraft();
+  }, [state.message]);
 
   if (!signedIn) {
     return (
       <p className="mt-4 text-sm text-ink-muted">
-        <Link rel="nofollow" href="/login" className="text-accent-ink underline">
+        <Link
+          rel="nofollow"
+          href="/login"
+          className="text-accent-ink underline"
+        >
           Sign in
         </Link>{' '}
         to write a review.
@@ -48,14 +59,24 @@ export function ReviewForm({
   }
 
   return (
-    <form action={formAction} className="mt-4 flex flex-col gap-3">
-      <StarRatingInput />
+    <form
+      key={draft ? 'draft' : 'empty'}
+      action={formAction}
+      className="mt-4 flex flex-col gap-3"
+    >
+      {draft ? (
+        <p className="text-sm text-ink-soft">
+          Your review from your order is filled in. Submit it to send it.
+        </p>
+      ) : null}
+      <StarRatingInput defaultValue={draft?.rating ?? 0} />
       <label className="flex flex-col gap-1.5 text-sm">
         Comment
         <textarea
           name="body"
           rows={4}
           maxLength={2000}
+          defaultValue={draft?.body ?? ''}
           className="border border-border-subtle bg-white px-3 py-2 text-sm"
         />
       </label>

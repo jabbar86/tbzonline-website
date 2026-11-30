@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { StarRatingInput } from '@/components/star-rating-input';
+import { submitReview, type ReviewState } from '@/app/actions/reviews';
+import { saveReviewDraft } from '@/lib/review-draft';
 
 type ReviewableItem = {
   id: string;
@@ -16,38 +20,6 @@ function reviewableOf(items: ReviewableItem[]) {
       item.productSlug &&
       all.findIndex((other) => other.productSlug === item.productSlug) ===
         index,
-  );
-}
-
-/** The review form, behind sign-in when the shopper is not signed in. */
-function reviewHref(slug: string | null, signedIn: boolean) {
-  const target = `/product/${slug}#reviews`;
-  return signedIn ? target : `/login?next=${encodeURIComponent(target)}`;
-}
-
-function ReviewLinks({
-  items,
-  signedIn,
-}: {
-  items: ReviewableItem[];
-  signedIn: boolean;
-}) {
-  return (
-    <ul className="mt-4 flex flex-col gap-2">
-      {items.map((item) => (
-        <li key={item.id}>
-          <Link
-            rel={signedIn ? undefined : 'nofollow'}
-            href={reviewHref(item.productSlug, signedIn)}
-            className="flex h-11 w-full items-center justify-center border border-ink bg-ink px-4 text-xs font-semibold tracking-[0.12em] text-white uppercase hover:bg-ink/90"
-          >
-            <span className="truncate">
-              {signedIn ? 'Review' : 'Sign in to review'} {item.productName}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -82,10 +54,12 @@ export function ReviewInvite({ items }: { items: ReviewableItem[] }) {
 
 /**
  * An optional review popup on the page a customer lands on right after a
- * successful order. It opens once the celebration has played, closes with
- * "Maybe later", Esc or a tap outside, and stays closed for that order on
- * a refresh (the success link keeps ?paid=1). A signed-out shopper (guest
- * checkout) is asked to sign in first, and lands on the review form after.
+ * successful order: a star rating and a comment, right there. It opens once
+ * the celebration has played, closes with "Maybe later", Esc or a tap
+ * outside, and stays closed for that order on a refresh (the success link
+ * keeps ?paid=1). A signed-out shopper (guest checkout) can fill it in too;
+ * submitting asks them to sign in, and the product's review form then has
+ * their rating and comment filled in.
  */
 export function ReviewPopup({
   orderKey,
@@ -98,6 +72,8 @@ export function ReviewPopup({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [reviewable] = useState(() => reviewableOf(items));
+  const [current, setCurrent] = useState(0);
+  const [done, setDone] = useState<string[]>([]);
   const storageKey = `review-popup:${orderKey}`;
 
   useEffect(() => {
@@ -119,6 +95,15 @@ export function ReviewPopup({
   if (reviewable.length === 0) return null;
 
   const close = () => ref.current?.close();
+  const item = reviewable[current];
+  const allDone = done.length === reviewable.length;
+
+  const onReviewed = (slug: string) => {
+    const next = [...done, slug];
+    setDone(next);
+    const left = reviewable.findIndex((r) => !next.includes(r.productSlug!));
+    if (left !== -1) setCurrent(left);
+  };
 
   return (
     <dialog
@@ -128,12 +113,12 @@ export function ReviewPopup({
         // A click on the backdrop lands on the dialog element itself.
         if (event.target === event.currentTarget) close();
       }}
-      className="review-popup m-auto w-[calc(100%-2rem)] max-w-sm border border-border-subtle bg-white p-0 text-ink"
+      className="review-popup m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border border-border-subtle bg-white p-0 text-ink"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
           <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
-            Optional
+            {allDone ? 'Review sent' : 'Takes 10 seconds'}
           </p>
           <button
             type="button"
@@ -148,27 +133,181 @@ export function ReviewPopup({
           id="review-popup-title"
           className="mt-2 font-display text-2xl leading-tight"
         >
-          Loved choosing it?
+          {allDone ? 'Thank you! 💛' : 'How do you feel about your pick?'}
         </h2>
-        <p className="mt-2 text-sm text-ink-soft">
-          Rate the piece now if you like, or come back once it arrives. A short
-          review helps the next customer decide.
-        </p>
-        {signedIn ? null : (
-          <p className="mt-3 text-sm text-ink-soft">
-            Reviews come from signed-in customers, so please sign in first. New
-            here? Create an account with the email you used for this order.
-          </p>
+
+        {allDone ? (
+          <>
+            <p className="mt-2 text-sm text-ink-soft">
+              Your review is waiting for approval and will appear on the product
+              page soon.
+            </p>
+            <button
+              type="button"
+              onClick={close}
+              className="mt-5 h-11 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Close
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-ink-soft">
+              Tap the stars. Your words help the next customer choose with
+              confidence.
+            </p>
+            {reviewable.length > 1 ? (
+              <div className="mt-4 flex flex-wrap gap-2" role="tablist">
+                {reviewable.map((r, index) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={index === current}
+                    disabled={done.includes(r.productSlug!)}
+                    onClick={() => setCurrent(index)}
+                    className={`max-w-full truncate border px-3 py-1.5 text-xs ${
+                      index === current
+                        ? 'border-ink text-ink'
+                        : 'border-border-subtle text-ink-muted'
+                    } disabled:line-through disabled:opacity-50`}
+                  >
+                    {r.productName}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 text-sm font-semibold">{item.productName}</p>
+            )}
+            <PopupReviewForm
+              key={item.productSlug}
+              slug={item.productSlug!}
+              signedIn={signedIn}
+              onReviewed={onReviewed}
+            />
+          </>
         )}
-        <ReviewLinks items={reviewable} signedIn={signedIn} />
-        <button
-          type="button"
-          onClick={close}
-          className="mt-3 h-11 w-full text-xs font-semibold tracking-[0.12em] text-ink-muted uppercase hover:text-ink"
-        >
-          Maybe later
-        </button>
+        {allDone ? null : (
+          <button
+            type="button"
+            onClick={close}
+            className="mt-2 h-11 w-full text-xs font-semibold tracking-[0.12em] text-ink-muted uppercase hover:text-ink"
+          >
+            Maybe later
+          </button>
+        )}
       </div>
     </dialog>
+  );
+}
+
+const initialReview: ReviewState = {};
+
+/** One-tap comments, so a review needs no typing. */
+const CHIPS = [
+  'Beautiful design',
+  'Lovely colour',
+  'Great value',
+  'Easy to order',
+  'Can’t wait to wear it',
+];
+
+function PopupReviewForm({
+  slug,
+  signedIn,
+  onReviewed,
+}: {
+  slug: string;
+  signedIn: boolean;
+  onReviewed: (slug: string) => void;
+}) {
+  const router = useRouter();
+  const [comment, setComment] = useState('');
+  const addChip = (chip: string) =>
+    setComment((text) =>
+      text.includes(chip)
+        ? text
+        : text
+          ? `${text.replace(/[.\s]*$/, '')}. ${chip}`
+          : chip,
+    );
+  const [state, formAction, pending] = useActionState(
+    submitReview.bind(null, slug),
+    initialReview,
+  );
+
+  useEffect(() => {
+    if (state.message) onReviewed(slug);
+    // Runs once per successful submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.message]);
+
+  // A guest has no account to post under yet: keep what they wrote, sign
+  // them in, and the product's review form picks it up.
+  const signInToSubmit = (formData: FormData) => {
+    saveReviewDraft({
+      slug,
+      rating: Number(formData.get('rating')),
+      body: String(formData.get('body') ?? '').trim(),
+    });
+    router.push(
+      `/login?next=${encodeURIComponent(`/product/${slug}#reviews`)}`,
+    );
+  };
+
+  return (
+    <form
+      action={signedIn ? formAction : signInToSubmit}
+      className="mt-4 flex flex-col gap-3"
+    >
+      <StarRatingInput large />
+      <div className="flex flex-wrap gap-2" aria-label="Quick comments">
+        {CHIPS.map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            onClick={() => addChip(chip)}
+            aria-pressed={comment.includes(chip)}
+            className="rounded-full border border-border-subtle px-3 py-1.5 text-xs text-ink-soft hover:border-ink aria-pressed:border-accent-ink aria-pressed:bg-canvas aria-pressed:text-ink"
+          >
+            {chip}
+          </button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1.5 text-sm">
+        Comment <span className="sr-only">(optional)</span>
+        <textarea
+          name="body"
+          rows={3}
+          maxLength={2000}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          placeholder="Tap a chip above or write your own (optional)"
+          className="border border-border-subtle bg-white px-3 py-2 text-sm"
+        />
+      </label>
+      {state.error ? (
+        <p className="text-sm text-red-700" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {signedIn ? null : (
+        <p className="text-xs text-ink-muted">
+          Reviews come from signed-in customers, so we will ask you to sign in
+          (or create an account with your order email) and keep what you wrote.
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={pending}
+        className="h-11 w-full bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase disabled:opacity-60"
+      >
+        {pending
+          ? 'Sending…'
+          : signedIn
+            ? 'Submit review'
+            : 'Sign in to submit'}
+      </button>
+    </form>
   );
 }
