@@ -1,13 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { StarRatingInput } from '@/components/star-rating-input';
-import { submitReview, type ReviewState } from '@/app/actions/reviews';
-import { saveReviewDraft } from '@/lib/review-draft';
+import {
+  isSignedIn,
+  submitReview,
+  type ReviewState,
+} from '@/app/actions/reviews';
+import {
+  clearPendingReview,
+  putOffPendingReview,
+  readPendingReview,
+  savePendingReview,
+  type PendingReview,
+  type ReviewDraft,
+} from '@/lib/review-draft';
 
-type ReviewableItem = {
+export type ReviewableItem = {
   id: string;
   productSlug: string | null;
   productName: string;
@@ -57,9 +68,10 @@ export function ReviewInvite({ items }: { items: ReviewableItem[] }) {
  * successful order: a star rating and a comment, right there. It opens once
  * the celebration has played, closes with "Maybe later", Esc or a tap
  * outside, and stays closed for that order on a refresh (the success link
- * keeps ?paid=1). A signed-out shopper (guest checkout) can fill it in too;
- * submitting asks them to sign in, and the product's review form then has
- * their rating and comment filled in.
+ * keeps ?paid=1). A signed-out shopper (guest checkout) can fill it in too:
+ * the order's products are remembered in this browser, and the next time
+ * they are signed in `PendingReviewPrompt` asks them to finish, with
+ * whatever they wrote filled in.
  */
 export function ReviewPopup({
   orderKey,
@@ -72,8 +84,6 @@ export function ReviewPopup({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [reviewable] = useState(() => reviewableOf(items));
-  const [current, setCurrent] = useState(0);
-  const [done, setDone] = useState<string[]>([]);
   const storageKey = `review-popup:${orderKey}`;
 
   useEffect(() => {
@@ -88,19 +98,107 @@ export function ReviewPopup({
       try {
         sessionStorage.setItem(storageKey, '1');
       } catch {}
+      if (!signedIn) savePendingReview(reviewable);
     }, 2200);
     return () => window.clearTimeout(timer);
-  }, [reviewable.length, storageKey]);
+  }, [reviewable, signedIn, storageKey]);
 
   if (reviewable.length === 0) return null;
 
-  const close = () => ref.current?.close();
+  return (
+    <ReviewDialog dialogRef={ref} items={reviewable} signedIn={signedIn} />
+  );
+}
+
+/**
+ * Asks a signed-in customer to finish a review they were invited to while
+ * checking out as a guest: with their rating and comment if they wrote one,
+ * empty if they skipped it. Shown once per visit; submitting clears it, and
+ * after being put off twice it is not asked again.
+ */
+export function PendingReviewPrompt() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const pathname = usePathname();
+  const [pending, setPending] = useState<PendingReview | null>(null);
+
+  useEffect(() => {
+    if (pathname.startsWith('/login') || pathname.startsWith('/register')) {
+      return;
+    }
+    if (window.location.search.includes('paid=1')) return;
+    const saved = readPendingReview();
+    if (!saved) return;
+    try {
+      if (sessionStorage.getItem('review-pending-shown')) return;
+    } catch {}
+
+    let cancelled = false;
+    isSignedIn().then((signedIn) => {
+      if (cancelled || !signedIn) return;
+      try {
+        sessionStorage.setItem('review-pending-shown', '1');
+      } catch {}
+      setPending(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => ref.current?.showModal(), 800);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
+  if (!pending) return null;
+
+  return (
+    <ReviewDialog
+      dialogRef={ref}
+      items={pending.items}
+      signedIn
+      finishing
+      draft={pending.draft}
+      onAllDone={clearPendingReview}
+      onPutOff={putOffPendingReview}
+    />
+  );
+}
+
+function ReviewDialog({
+  dialogRef: ref,
+  items: reviewable,
+  signedIn,
+  finishing = false,
+  draft = null,
+  onAllDone,
+  onPutOff,
+}: {
+  dialogRef: React.RefObject<HTMLDialogElement | null>;
+  items: ReviewableItem[];
+  signedIn: boolean;
+  finishing?: boolean;
+  draft?: ReviewDraft | null;
+  onAllDone?: () => void;
+  onPutOff?: () => void;
+}) {
+  const [current, setCurrent] = useState(() =>
+    Math.max(
+      0,
+      reviewable.findIndex((r) => r.productSlug === draft?.slug),
+    ),
+  );
+  const [done, setDone] = useState<string[]>([]);
+
   const item = reviewable[current];
   const allDone = done.length === reviewable.length;
+  const close = () => ref.current?.close();
 
   const onReviewed = (slug: string) => {
     const next = [...done, slug];
     setDone(next);
+    if (next.length === reviewable.length) onAllDone?.();
     const left = reviewable.findIndex((r) => !next.includes(r.productSlug!));
     if (left !== -1) setCurrent(left);
   };
@@ -109,6 +207,9 @@ export function ReviewPopup({
     <dialog
       ref={ref}
       aria-labelledby="review-popup-title"
+      onClose={() => {
+        if (!allDone) onPutOff?.();
+      }}
       onClick={(event) => {
         // A click on the backdrop lands on the dialog element itself.
         if (event.target === event.currentTarget) close();
@@ -118,7 +219,11 @@ export function ReviewPopup({
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
           <p className="text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase">
-            {allDone ? 'Review sent' : 'Takes 10 seconds'}
+            {allDone
+              ? 'Review sent'
+              : finishing
+                ? 'One last step'
+                : 'Takes 10 seconds'}
           </p>
           <button
             type="button"
@@ -133,7 +238,13 @@ export function ReviewPopup({
           id="review-popup-title"
           className="mt-2 font-display text-2xl leading-tight"
         >
-          {allDone ? 'Thank you! 💛' : 'How do you feel about your pick?'}
+          {allDone
+            ? 'Thank you! 💛'
+            : finishing
+              ? draft
+                ? 'Submit your review'
+                : 'Review your order'
+              : 'How do you feel about your pick?'}
         </h2>
 
         {allDone ? (
@@ -153,8 +264,11 @@ export function ReviewPopup({
         ) : (
           <>
             <p className="mt-2 text-sm text-ink-soft">
-              Tap the stars. Your words help the next customer choose with
-              confidence.
+              {finishing
+                ? draft
+                  ? 'You are signed in now. Your rating and comment are filled in; check them and submit.'
+                  : 'You are signed in now. Tap the stars to rate your recent order.'
+                : 'Tap the stars. Your words help the next customer choose with confidence.'}
             </p>
             {reviewable.length > 1 ? (
               <div className="mt-4 flex flex-wrap gap-2" role="tablist">
@@ -183,6 +297,8 @@ export function ReviewPopup({
               key={item.productSlug}
               slug={item.productSlug!}
               signedIn={signedIn}
+              items={reviewable}
+              draft={draft?.slug === item.productSlug ? draft : null}
               onReviewed={onReviewed}
             />
           </>
@@ -215,14 +331,18 @@ const CHIPS = [
 function PopupReviewForm({
   slug,
   signedIn,
+  items,
+  draft,
   onReviewed,
 }: {
   slug: string;
   signedIn: boolean;
+  items: ReviewableItem[];
+  draft: ReviewDraft | null;
   onReviewed: (slug: string) => void;
 }) {
   const router = useRouter();
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState(draft?.body ?? '');
   const addChip = (chip: string) =>
     setComment((text) =>
       text.includes(chip)
@@ -245,14 +365,12 @@ function PopupReviewForm({
   // A guest has no account to post under yet: keep what they wrote, sign
   // them in, and the product's review form picks it up.
   const signInToSubmit = (formData: FormData) => {
-    saveReviewDraft({
+    savePendingReview(items, {
       slug,
       rating: Number(formData.get('rating')),
       body: String(formData.get('body') ?? '').trim(),
     });
-    router.push(
-      `/login?next=${encodeURIComponent(`/product/${slug}#reviews`)}`,
-    );
+    router.push(`/login?next=${encodeURIComponent(`/product/${slug}`)}`);
   };
 
   return (
@@ -260,7 +378,7 @@ function PopupReviewForm({
       action={signedIn ? formAction : signInToSubmit}
       className="mt-4 flex flex-col gap-3"
     >
-      <StarRatingInput large />
+      <StarRatingInput large defaultValue={draft?.rating ?? 0} />
       <div className="flex flex-wrap gap-2" aria-label="Quick comments">
         {CHIPS.map((chip) => (
           <button

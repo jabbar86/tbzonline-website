@@ -162,9 +162,12 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await popup.getByRole('button', { name: 'Sign in to submit' }).click();
     await p.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
     const u = new URL(p.url());
-    check('review popup (guest): submit goes to sign in, back to the review form', u.pathname === '/login' && u.searchParams.get('next') === '/product/pakistani-suit#reviews', p.url());
-    const draft = await p.evaluate(() => localStorage.getItem('tbz_review_draft'));
-    check('review popup (guest): rating and comment kept for after sign-in', draft === JSON.stringify({ slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' }), draft);
+    check('review popup (guest): submit goes to sign in, back to the review form', u.pathname === '/login' && u.searchParams.get('next') === '/product/pakistani-suit', p.url());
+    const pending = JSON.parse(await p.evaluate(() => localStorage.getItem('tbz_review_pending')) ?? 'null');
+    check('review popup (guest): rating and comment kept for after sign-in', JSON.stringify(pending?.draft) === JSON.stringify({ slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' }) && pending?.items?.[0]?.productSlug === 'pakistani-suit', JSON.stringify(pending));
+    await p.goto(SITE + '/');
+    await p.waitForTimeout(2500);
+    check('pending review: not asked while still signed out', !(await p.locator('dialog.review-popup').isVisible()));
     await ctx.close();
   }
 
@@ -190,18 +193,42 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await ctx.close();
   }
 
-  // 3b. After sign-in, the product's review form has the guest's draft.
+  // 3b. Signed in later: asked to submit what they wrote as a guest.
+  const ITEMS = [{ id: 'i1', productSlug: 'pakistani-suit', productName: 'Pakistani Suit' }];
   {
     const { ctx, p, errors } = await page(browser, { signedIn: true });
+    await p.goto(SITE + '/about');
+    await p.evaluate((items) => localStorage.setItem('tbz_review_pending', JSON.stringify({ items, draft: { slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' }, putOff: 0 })), ITEMS);
     await p.goto(SITE + '/');
-    await p.evaluate(() => localStorage.setItem('tbz_review_draft', JSON.stringify({ slug: 'pakistani-suit', rating: 5, body: 'Beautiful design. Great value' })));
-    await p.goto(SITE + '/product/pakistani-suit#reviews');
-    await p.waitForTimeout(1500);
-    const form = p.locator('#reviews form');
-    const checked = await form.locator('input[name=rating]:checked').getAttribute('value').catch(() => null);
-    const body = await form.locator('textarea[name=body]').inputValue().catch(() => '');
-    check('review draft: filled in on the product page after sign-in', checked === '5' && body === 'Beautiful design. Great value', `${checked} / ${body}`);
-    check('review draft: no browser errors', errors.length === 0, errors.join(' | '));
+    const popup = p.locator('dialog.review-popup');
+    await popup.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+    check('pending review (with data): popup after sign-in asks to submit', await popup.getByText('Submit your review').isVisible());
+    const checked = await popup.locator('input[name=rating]:checked').getAttribute('value').catch(() => null);
+    const body = await popup.locator('textarea[name=body]').inputValue().catch(() => '');
+    check('pending review (with data): rating and comment filled in', checked === '5' && body === 'Beautiful design. Great value', `${checked} / ${body}`);
+    await p.screenshot({ path: OUT + 'review-pending-with-data.png' });
+    await popup.getByRole('button', { name: 'Submit review' }).click();
+    await popup.getByText('Thank you!').waitFor({ timeout: 10000 }).catch(() => {});
+    check('pending review (with data): submitted, thank you', await popup.getByText('Thank you!').isVisible());
+    check('pending review: cleared after submitting', (await p.evaluate(() => localStorage.getItem('tbz_review_pending'))) === null);
+    check('pending review: no browser errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await page(browser, { signedIn: true });
+    await p.goto(SITE + '/about');
+    await p.evaluate((items) => localStorage.setItem('tbz_review_pending', JSON.stringify({ items, draft: null, putOff: 0 })), ITEMS);
+    await p.goto(SITE + '/');
+    const popup = p.locator('dialog.review-popup');
+    await popup.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+    check('pending review (no data): popup after sign-in, empty, asks to review', (await popup.getByText('Review your order').isVisible()) && (await popup.locator('input[name=rating]:checked').count()) === 0 && (await popup.locator('textarea[name=body]').inputValue()) === '');
+    await p.screenshot({ path: OUT + 'review-pending-empty.png' });
+    await popup.getByRole('button', { name: 'Maybe later' }).click();
+    await p.goto(SITE + '/about');
+    await p.waitForTimeout(2500);
+    check('pending review: shown once per visit', !(await p.locator('dialog.review-popup').isVisible()));
+    const kept = JSON.parse(await p.evaluate(() => localStorage.getItem('tbz_review_pending')) ?? 'null');
+    check('pending review: "Maybe later" asks once more next visit, then stops', kept?.putOff === 1, JSON.stringify(kept));
     await ctx.close();
   }
 

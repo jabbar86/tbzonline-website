@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { Analytics } from '@/components/analytics';
 import { StoreShell } from '@/components/store-shell';
+import { PendingReviewPrompt } from '@/components/review-invite';
 import { getShopSettings } from '@/lib/settings';
 import './globals.css';
 
@@ -59,6 +60,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full font-sans">
         <Analytics id={settings?.googleAnalyticsId} />
         <StoreShell>{children}</StoreShell>
+        <PendingReviewPrompt />
       </body>
     </html>
   );

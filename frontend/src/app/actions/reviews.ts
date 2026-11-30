@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { ApiError, apiFetch } from '@/lib/api';
+import { SESSION_COOKIE } from '@/lib/session';
 
 export type ReviewState = { error?: string; message?: string };
 
@@ -55,4 +57,12 @@ export async function submitReview(
           : 'Could not submit the review.',
     };
   }
+}
+
+/**
+ * Whether a customer is signed in. The session cookie is httpOnly, so the
+ * pending-review popup asks here instead of reading it in the browser.
+ */
+export async function isSignedIn(): Promise<boolean> {
+  return Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 }

@@ -1,53 +1,68 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import type { ReviewableItem } from '@/components/review-invite';
 
 /**
- * A review a guest wrote in the post-order popup before signing in. Kept in
- * this browser only, and handed to the product's review form after sign-in
- * so nothing they typed is lost.
+ * A review a guest was invited to write after ordering. Kept in this browser
+ * only, and offered again in a popup the next time they are signed in: with
+ * their rating and comment when they wrote one, empty when they skipped it.
  */
 export type ReviewDraft = { slug: string; rating: number; body: string };
+export type PendingReview = {
+  items: ReviewableItem[];
+  draft: ReviewDraft | null;
+  putOff: number;
+};
 
-const KEY = 'tbz_review_draft';
+const KEY = 'tbz_review_pending';
+/** Asked again after "Maybe later" once; after that, left alone. */
+const MAX_PUT_OFF = 2;
 
-export function saveReviewDraft(draft: ReviewDraft) {
+function write(value: PendingReview) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(draft));
+    localStorage.setItem(KEY, JSON.stringify(value));
   } catch {}
 }
 
-function readRaw(): string | null {
+export function savePendingReview(
+  items: ReviewableItem[],
+  draft: ReviewDraft | null = null,
+) {
+  const keep = draft ?? readPendingReview()?.draft ?? null;
+  write({ items, draft: keep, putOff: 0 });
+}
+
+export function readPendingReview(): PendingReview | null {
   try {
-    return localStorage.getItem(KEY);
+    const value = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (!value || !Array.isArray(value.items) || value.items.length === 0) {
+      return null;
+    }
+    const d = value.draft;
+    const draft =
+      d &&
+      typeof d.slug === 'string' &&
+      Number.isInteger(d.rating) &&
+      d.rating >= 1 &&
+      d.rating <= 5
+        ? { slug: d.slug, rating: d.rating, body: `${d.body ?? ''}` }
+        : null;
+    return {
+      items: value.items,
+      draft,
+      putOff: Number(value.putOff) || 0,
+    };
   } catch {
     return null;
   }
 }
 
-const noSubscribe = () => () => {};
-
-/** The saved draft for this product; null on the server and when none. */
-export function useReviewDraft(slug: string): ReviewDraft | null {
-  const raw = useSyncExternalStore(noSubscribe, readRaw, () => null);
-  return useMemo(() => parseDraft(raw, slug), [raw, slug]);
+export function putOffPendingReview() {
+  const pending = readPendingReview();
+  if (!pending) return;
+  if (pending.putOff + 1 >= MAX_PUT_OFF) clearPendingReview();
+  else write({ ...pending, putOff: pending.putOff + 1 });
 }
 
-function parseDraft(raw: string | null, slug: string): ReviewDraft | null {
-  try {
-    const draft = JSON.parse(raw ?? 'null');
-    if (
-      draft &&
-      draft.slug === slug &&
-      Number.isInteger(draft.rating) &&
-      draft.rating >= 1 &&
-      draft.rating <= 5
-    ) {
-      return { slug, rating: draft.rating, body: `${draft.body ?? ''}` };
-    }
-  } catch {}
-  return null;
-}
-
-export function clearReviewDraft() {
+export function clearPendingReview() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
