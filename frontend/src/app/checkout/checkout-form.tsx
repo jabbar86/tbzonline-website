@@ -517,8 +517,9 @@ export function CheckoutForm({
         ) : null}
         {/* Store policy, said before they pay rather than after. */}
         <p className="mt-6 text-xs font-medium text-ink-soft">
-          Orders cannot be cancelled once placed, and we do not offer
-          refunds. Please check your size, colour and address before paying.
+          Prepaid orders cannot be cancelled or refunded. COD orders can be
+          cancelled until they ship, but the COD charge is non-refundable.
+          Please check your size, colour and address before paying.
         </p>
         <p className="mt-2 text-xs text-ink-muted">
           Cashfree&apos;s secure payment window opens right here, with a timer

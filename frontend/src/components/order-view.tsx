@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
 import { TrackEvent } from '@/components/track-event';
+import { CancelOrder } from '@/components/cancel-order';
 import { OrderCelebration } from '@/components/order-celebration';
 import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
@@ -28,8 +29,11 @@ export function OrderView({
   justPaid = false,
   back,
   extras,
+  guestKey,
 }: {
   order: CustomerOrderDetail;
+  /** A guest's order-link secret, for cancelling without an account. */
+  guestKey?: string;
   justPaid?: boolean;
   back?: { href: string; label: string };
   extras?: ReactNode;
@@ -143,13 +147,24 @@ export function OrderView({
         <Tracking shipments={order.shipments} />
       ) : null}
 
+      {order.canCancel ? (
+        <CancelOrder
+          orderId={order.id}
+          orderNumber={order.orderNumber}
+          guestKey={guestKey}
+          codCharge={advance > 0 ? formatCurrency(advance) : null}
+        />
+      ) : null}
+
       {extras}
 
       {cancelled ? (
         <p className="mt-8 border border-border-subtle bg-canvas p-4 text-sm text-ink-muted">
-          {paidOnline > 0
-            ? 'This order was cancelled. Please get in touch if you have any questions about it.'
-            : 'This order was cancelled. Nothing was charged, and any reserved stock has been returned.'}
+          {order.paymentMethod === 'cod' && advance > 0
+            ? `This order was cancelled. The ${formatCurrency(advance)} COD charge paid online is non-refundable, and no cash will be collected.`
+            : paidOnline > 0
+              ? 'This order was cancelled. Please get in touch if you have any questions about it.'
+              : 'This order was cancelled. Nothing was charged, and any reserved stock has been returned.'}
         </p>
       ) : (
         <Progress reached={reached} />
@@ -259,32 +274,32 @@ function Tracking({ shipments }: { shipments: OrderShipment[] }) {
       {shipments.map((shipment) => {
         const trackingHref = safeHref(shipment.trackingUrl);
         return (
-        <div key={shipment.id} className="flex flex-col gap-1.5">
-          <p className="text-sm">
-            {shipment.courierPartner ?? 'Courier'}
-            {shipment.trackingId ? (
-              <>
-                {' · '}
-                <span className="font-semibold">{shipment.trackingId}</span>
-              </>
-            ) : null}
-          </p>
-          {shipment.dispatchedAt ? (
-            <p className="text-xs text-ink-muted">
-              Dispatched {formatDate(shipment.dispatchedAt)}
+          <div key={shipment.id} className="flex flex-col gap-1.5">
+            <p className="text-sm">
+              {shipment.courierPartner ?? 'Courier'}
+              {shipment.trackingId ? (
+                <>
+                  {' · '}
+                  <span className="font-semibold">{shipment.trackingId}</span>
+                </>
+              ) : null}
             </p>
-          ) : null}
-          {trackingHref ? (
-            <a
-              href={trackingHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex h-10 w-fit items-center bg-ink px-4 text-xs font-semibold tracking-[0.16em] text-white uppercase"
-            >
-              Track parcel
-            </a>
-          ) : null}
-        </div>
+            {shipment.dispatchedAt ? (
+              <p className="text-xs text-ink-muted">
+                Dispatched {formatDate(shipment.dispatchedAt)}
+              </p>
+            ) : null}
+            {trackingHref ? (
+              <a
+                href={trackingHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex h-10 w-fit items-center bg-ink px-4 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+              >
+                Track parcel
+              </a>
+            ) : null}
+          </div>
         );
       })}
     </div>

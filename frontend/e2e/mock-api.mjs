@@ -8,7 +8,7 @@ const base = (o) => ({
   status: 'processing', paymentStatus: 'paid', paymentMethod: 'online',
   subtotal: '2499.00', shippingFee: '0.00', taxAmount: '0.00', total: '2499.00',
   advanceAmount: '0.00', codFee: '0.00', advancePaidAt: null,
-  placedAt: '2026-11-29T07:00:00Z', canCancel: true, shipsBy: '2026-12-01',
+  placedAt: '2026-11-29T07:00:00Z', canCancel: false, shipsBy: '2026-12-01',
   shippingAddress: { fullName: 'Test Buyer', phone: '9999999999', line1: '12 MG Road', city: 'Surat', state: 'Gujarat', pincode: '395009', country: 'India' },
   items: [{ id: 'i1', productId: 'p1', productSlug: 'pakistani-suit', productName: 'Pakistani Suit', sku: 'PS-M', size: 'M', qty: 1, unitPrice: '2499.00', lineTotal: '2499.00' }],
   payments: [], statusHistory: [{ status: 'pending', note: null, createdAt: '2026-11-29T07:00:00Z' }], shipments: [],
@@ -17,7 +17,9 @@ const base = (o) => ({
 const ORDERS = {
   'ORD-ONLINE': base({ id: 'id-online', orderNumber: 'ORD-ONLINE' }),
   // ₹1,650 of items + ₹150 COD charge = ₹1,800: ₹150 paid online, ₹1,650 cash.
-  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z' }),
+  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z', canCancel: true }),
+  // A second COD order the cancel test can cancel without touching ORD-COD.
+  'ORD-COD-2': base({ id: 'id-cod-2', orderNumber: 'ORD-COD-2', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z', canCancel: true }),
   'ORD-PENDING': base({ id: 'id-pending', orderNumber: 'ORD-PENDING', paymentStatus: 'pending', status: 'pending' }),
   'ORD-REFUNDED': base({ id: 'id-refunded', orderNumber: 'ORD-REFUNDED', paymentStatus: 'refunded', status: 'cancelled' }),
   'ORD-FAILED': base({ id: 'id-failed', orderNumber: 'ORD-FAILED', paymentStatus: 'pending', status: 'pending', lastAttempt: 'failed' }),
@@ -43,6 +45,13 @@ http.createServer((req, res) => {
   if ((m = p.match(/^\/store\/guest\/orders\/([^/]+)\/reconcile$/)) && req.method === 'POST') {
     const o = ORDERS[decodeURIComponent(m[1])];
     return o && url.searchParams.get('key') === KEY ? send(res, 200, state(o)) : send(res, 404, { message: 'Order not found' });
+  }
+  if ((m = p.match(/^\/store\/guest\/orders\/([^/]+)\/cancel$/)) && req.method === 'POST') {
+    const o = ORDERS[decodeURIComponent(m[1])];
+    if (!o || url.searchParams.get('key') !== KEY) return send(res, 404, { message: 'Order not found' });
+    if (!o.canCancel) return send(res, 400, { message: 'Prepaid orders cannot be cancelled once placed, and we do not offer refunds. If there is a problem with your order, please contact us.' });
+    Object.assign(o, { status: 'cancelled', canCancel: false });
+    return send(res, 201, o);
   }
   if ((m = p.match(/^\/store\/guest\/orders\/([^/]+)$/))) {
     const o = ORDERS[decodeURIComponent(m[1])];
