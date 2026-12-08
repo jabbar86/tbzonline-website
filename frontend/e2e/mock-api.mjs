@@ -17,9 +17,9 @@ const base = (o) => ({
 const ORDERS = {
   'ORD-ONLINE': base({ id: 'id-online', orderNumber: 'ORD-ONLINE' }),
   // ₹1,650 of items + ₹150 COD charge = ₹1,800: ₹150 paid online, ₹1,650 cash.
-  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z', canCancel: true }),
+  'ORD-COD': base({ id: 'id-cod', orderNumber: 'ORD-COD', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z' }),
   // A second COD order the cancel test can cancel without touching ORD-COD.
-  'ORD-COD-2': base({ id: 'id-cod-2', orderNumber: 'ORD-COD-2', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z', canCancel: true }),
+  'ORD-COD-2': base({ id: 'id-cod-2', orderNumber: 'ORD-COD-2', paymentStatus: 'pending', paymentMethod: 'cod', subtotal: '1650.00', codFee: '150.00', total: '1800.00', advanceAmount: '150.00', advancePaidAt: '2026-11-29T07:01:00Z' }),
   'ORD-PENDING': base({ id: 'id-pending', orderNumber: 'ORD-PENDING', paymentStatus: 'pending', status: 'pending' }),
   'ORD-REFUNDED': base({ id: 'id-refunded', orderNumber: 'ORD-REFUNDED', paymentStatus: 'refunded', status: 'cancelled' }),
   'ORD-FAILED': base({ id: 'id-failed', orderNumber: 'ORD-FAILED', paymentStatus: 'pending', status: 'pending', lastAttempt: 'failed' }),

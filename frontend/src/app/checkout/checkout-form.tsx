@@ -517,8 +517,8 @@ export function CheckoutForm({
         ) : null}
         {/* Store policy, said before they pay rather than after. */}
         <p className="mt-6 text-xs font-medium text-ink-soft">
-          Prepaid orders cannot be cancelled or refunded. COD orders can be
-          cancelled until they ship, but the COD charge is non-refundable.
+          Orders cannot be cancelled once placed, cash on delivery included,
+          and we do not offer refunds (the COD charge is non-refundable).
           Please check your size, colour and address before paying.
         </p>
         <p className="mt-2 text-xs text-ink-muted">

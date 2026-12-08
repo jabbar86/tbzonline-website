@@ -224,7 +224,7 @@ export interface OrderShipment {
 }
 
 export interface CustomerOrderDetail extends CustomerOrder {
-  /** A COD order not yet shipped: the customer may cancel it. */
+  /** Always false now: no order can be cancelled by the customer. */
   canCancel?: boolean;
   /** YYYY-MM-DD the order should ship by (India time), until it ships. */
   shipsBy?: string | null;

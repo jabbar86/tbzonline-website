@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearBagOnPaid } from '@/components/clear-bag';
 import { TrackEvent } from '@/components/track-event';
-import { CancelOrder } from '@/components/cancel-order';
 import { OrderCelebration } from '@/components/order-celebration';
 import { CURRENCY, variantLabel } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/format';
@@ -29,11 +28,8 @@ export function OrderView({
   justPaid = false,
   back,
   extras,
-  guestKey,
 }: {
   order: CustomerOrderDetail;
-  /** A guest's order-link secret, for cancelling without an account. */
-  guestKey?: string;
   justPaid?: boolean;
   back?: { href: string; label: string };
   extras?: ReactNode;
@@ -145,15 +141,6 @@ export function OrderView({
 
       {order.shipments.length > 0 ? (
         <Tracking shipments={order.shipments} />
-      ) : null}
-
-      {order.canCancel ? (
-        <CancelOrder
-          orderId={order.id}
-          orderNumber={order.orderNumber}
-          guestKey={guestKey}
-          codCharge={advance > 0 ? formatCurrency(advance) : null}
-        />
       ) : null}
 
       {extras}

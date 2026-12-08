@@ -27,7 +27,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-cancel',
     question: 'Can I cancel my order or get a refund?',
     answer:
-      'Cash on delivery orders can be cancelled until they ship: open the order from your account or your order email and tap Cancel order. The ₹150-per-piece COD charge paid online is non-refundable, and no cash will be collected. Prepaid orders cannot be cancelled once placed and are not refunded, so please check the size, colour and delivery address before you pay. If a piece arrives with a manufacturing defect, we will exchange it as set out on the Exchange policy page.',
+      'No. Once an order is placed it cannot be cancelled, cash on delivery included, and we do not offer refunds: the ₹150-per-piece COD charge paid online is non-refundable too. Please check the size, colour and delivery address before you pay. If a piece arrives with a manufacturing defect, we will exchange it as set out on the Exchange policy page.',
   },
   {
     id: 'faq-exchange',

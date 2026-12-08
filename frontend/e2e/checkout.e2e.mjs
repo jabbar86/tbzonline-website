@@ -232,26 +232,14 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     await ctx.close();
   }
 
-  // 3c. COD orders can be cancelled before they ship; the COD charge is kept.
+  // 3c. No order can be cancelled by the customer, COD included.
   {
-    const { ctx, p, errors } = await page(browser);
-    await p.goto(SITE + '/orders/ORD-ONLINE?key=k3y');
-    await p.waitForTimeout(800);
-    check('cancel: no Cancel order button on a prepaid order', (await p.getByRole('button', { name: 'Cancel order' }).count()) === 0);
-    await p.goto(SITE + '/orders/ORD-COD-2?key=k3y');
-    const cancel = p.getByRole('button', { name: 'Cancel order' });
-    await cancel.waitFor({ timeout: 8000 }).catch(() => {});
-    check('cancel: COD order shows Cancel order', await cancel.isVisible());
-    await cancel.click();
-    const text = await p.locator('main').innerText();
-    check('cancel: confirm says the ₹150 COD charge is non-refundable', text.includes('The ₹150 COD charge you paid online is non-refundable, and no cash will be collected.'), text.replace(/\s+/g, ' ').slice(0, 0));
-    await p.screenshot({ path: OUT + 'cod-cancel-confirm.png' });
-    await p.getByRole('button', { name: 'Yes, cancel order' }).click();
-    await p.getByText('This order was cancelled.').waitFor({ timeout: 10000 }).catch(() => {});
-    const after = await p.locator('main').innerText();
-    check('cancel: cancelled notice keeps the ₹150, no cash collected', after.includes('This order was cancelled. The ₹150 COD charge paid online is non-refundable, and no cash will be collected.'), after.replace(/\s+/g, ' ').slice(0, 200));
-    check('cancel: no Cancel order button once cancelled', (await p.getByRole('button', { name: 'Cancel order' }).count()) === 0);
-    check('cancel: no browser errors', errors.length === 0, errors.join(' | '));
+    const { ctx, p } = await page(browser);
+    for (const order of ['ORD-ONLINE', 'ORD-COD-2']) {
+      await p.goto(SITE + `/orders/${order}?key=k3y`);
+      await p.waitForTimeout(800);
+      check(`no cancel: no Cancel order button on ${order}`, (await p.getByRole('button', { name: 'Cancel order' }).count()) === 0);
+    }
     await ctx.close();
   }
 
