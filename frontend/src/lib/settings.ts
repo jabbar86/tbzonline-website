@@ -5,9 +5,9 @@ import type { ShopSettings } from '@/lib/types';
 export const STORE_ADDRESS =
   'Noor E Roshan Complex, Adajan Patiya, Surat, Gujarat 395009';
 
-export const STORE_MOBILE = '+91 76229 65994';
+// One number for calls and WhatsApp.
 export const CUSTOMER_CARE_PHONE = '+91 93161 48760';
-export const WHATSAPP_NUMBER = '+91 70162 90743';
+export const WHATSAPP_NUMBER = '+91 93161 48760';
 
 // wa.me rather than a Business short link: only wa.me honours ?text=.
 export const WHATSAPP_CHAT_URL = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}`;

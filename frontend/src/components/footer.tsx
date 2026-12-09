@@ -8,7 +8,6 @@ import { safeHref } from '@/lib/safe-url';
 import {
   CUSTOMER_CARE_PHONE,
   STORE_ADDRESS,
-  STORE_MOBILE,
   WHATSAPP_NUMBER,
   googleMapsUrl,
   whatsappChatUrl,
@@ -118,12 +117,6 @@ export function Footer({
             </ContactItem>
             <ContactItem icon={<Phone className="size-4" />} href={telHref(phone)}>
               {phone}
-            </ContactItem>
-            <ContactItem
-              icon={<Phone className="size-4" />}
-              href={telHref(STORE_MOBILE)}
-            >
-              {STORE_MOBILE}
             </ContactItem>
             <ContactItem icon={<Mail className="size-4" />} href={`mailto:${email}`}>
               {email}

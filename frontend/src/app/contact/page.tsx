@@ -7,7 +7,6 @@ import { SESSION_COOKIE } from '@/lib/session';
 import {
   CUSTOMER_CARE_PHONE,
   STORE_ADDRESS,
-  STORE_MOBILE,
   WHATSAPP_NUMBER,
   googleMapsEmbedUrl,
   googleMapsUrl,
@@ -78,15 +77,6 @@ export default async function ContactPage() {
                 Customer care:{' '}
                 <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-ink">
                   {phone}
-                </a>
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <Phone className="mt-0.5 size-4 shrink-0 text-ink" />
-              <span>
-                Mobile:{' '}
-                <a href={`tel:${STORE_MOBILE.replace(/\s/g, '')}`} className="hover:text-ink">
-                  {STORE_MOBILE}
                 </a>
               </span>
             </li>
