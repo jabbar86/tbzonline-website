@@ -80,6 +80,7 @@ export async function placeOrder(
         },
         saveAddress: signedIn && formData.get('saveAddress') === 'on',
         couponCode: String(formData.get('couponCode') ?? '').trim() || undefined,
+        whatsappOptIn: formData.get('whatsappOptIn') === 'on',
       }),
       },
       { authRedirect: signedIn },

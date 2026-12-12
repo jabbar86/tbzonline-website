@@ -1,5 +1,6 @@
 'use client';
 
+import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { applyCoupon, placeOrder } from '@/app/actions/checkout';
@@ -345,6 +346,20 @@ export function CheckoutForm({
             <input key={key} type="hidden" name={key} value={value} />
           ))
         )}
+
+        {/* Ticked by default; the API sends updates only to an Indian mobile. */}
+        <label className="flex items-start gap-2 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            name="whatsappOptIn"
+            defaultChecked
+            className="mt-0.5"
+          />
+          <span className="flex items-center gap-1.5">
+            <WhatsAppIcon className="size-4 shrink-0 text-[#25D366]" />
+            Send order updates on WhatsApp to this number
+          </span>
+        </label>
       </div>
 
       <aside className="h-fit border border-border-subtle bg-white p-6">

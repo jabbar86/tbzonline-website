@@ -305,6 +305,8 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     check('checkout COD: ₹150 charge, ₹1,800 total, ₹150 now, ₹1,650 cash',
       /Cash on delivery charge ₹150/.test(cod) && /Total ₹1,800/.test(cod) && /Pay now online \(COD charge\) ₹150/.test(cod) && /Pay in cash on delivery ₹1,650/.test(cod), cod);
     check('checkout COD: button says Pay ₹150 & place COD order', await p.getByRole('button', { name: 'Pay ₹150 & place COD order' }).isVisible());
+    const wa = p.getByRole('checkbox', { name: 'Send order updates on WhatsApp to this number' });
+    check('checkout: WhatsApp updates box shown and ticked by default', (await wa.isVisible()) && (await wa.isChecked()));
     await p.screenshot({ path: OUT + 'checkout-cod.png', fullPage: true });
     await p.getByText('Pay online', { exact: true }).click();
     await p.getByText('Cash on delivery charge').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
