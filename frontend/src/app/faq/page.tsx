@@ -15,7 +15,7 @@ const DEFAULT_ITEMS: FaqItem[] = [
     id: 'faq-shipping',
     question: 'How long does shipping take?',
     answer:
-      'Orders are usually dispatched within 2 working days. Delivery across India typically takes 3–7 working days after dispatch, depending on your pincode.',
+      'Orders are dispatched within 2–3 working days of being placed (Monday to Saturday, excluding public holidays). You will get the tracking ID by email once your order is dispatched. Delivery across India typically takes 3–7 working days after dispatch, depending on your pincode.',
   },
   {
     id: 'faq-free-shipping',

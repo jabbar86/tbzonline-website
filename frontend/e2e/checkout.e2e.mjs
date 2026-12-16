@@ -131,6 +131,8 @@ const celebration = (p) => p.locator('[role="status"]:has-text("Order placed")')
     const summary = await p.locator('main').innerText();
     check('guest COD: order shows the ₹150 charge and ₹1,800 total', summary.includes('Cash on delivery charge') && summary.includes('₹1,800'));
     check('guest COD: no browser errors', errors.length === 0, errors.join(' | '));
+    const dispatch = await p.locator('main').innerText();
+    check('order page: dispatch in 2–3 working days, tracking ID after dispatch', dispatch.includes('Will be dispatched in 2–3 working days: between Tue, 1 Dec and Wed, 2 Dec.') && dispatch.includes('You will get the tracking ID by email once it is dispatched.'), dispatch.replace(/\s+/g, ' ').slice(0, 300));
     await p.screenshot({ path: OUT + 'guest-cod-end.png' });
 
     // Optional review popup: opens after the celebration, asks a guest to sign in.

@@ -121,10 +121,12 @@ export function OrderView({
           {order.shipsBy >= todayInIndia() ? (
             <>
               <strong className="text-ink">
-                Expected to ship by {shipsByLabel(order.shipsBy)}.
+                {order.shipsFrom && order.shipsFrom !== order.shipsBy
+                  ? `Will be dispatched in 2–3 working days: between ${shipsByLabel(order.shipsFrom)} and ${shipsByLabel(order.shipsBy)}.`
+                  : `Will be dispatched by ${shipsByLabel(order.shipsBy)}.`}
               </strong>{' '}
-              We pack orders Monday to Saturday (excluding public holidays) and
-              will email you the tracking details as soon as it is on the way.
+              We pack orders Monday to Saturday (excluding public holidays). You
+              will get the tracking ID by email once it is dispatched.
             </>
           ) : (
             // Past the promised day: say so plainly rather than show a date
@@ -133,7 +135,7 @@ export function OrderView({
               <strong className="text-ink">
                 Your order is taking a little longer than usual to pack.
               </strong>{' '}
-              We will email you the tracking details as soon as it ships.
+              You will get the tracking ID by email once it is dispatched.
             </>
           )}
         </p>

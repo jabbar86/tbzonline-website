@@ -8,7 +8,7 @@ const base = (o) => ({
   status: 'processing', paymentStatus: 'paid', paymentMethod: 'online',
   subtotal: '2499.00', shippingFee: '0.00', taxAmount: '0.00', total: '2499.00',
   advanceAmount: '0.00', codFee: '0.00', advancePaidAt: null,
-  placedAt: '2026-11-29T07:00:00Z', canCancel: false, shipsBy: '2026-12-01',
+  placedAt: '2026-11-29T07:00:00Z', canCancel: false, shipsFrom: '2099-12-01', shipsBy: '2099-12-02',
   shippingAddress: { fullName: 'Test Buyer', phone: '9999999999', line1: '12 MG Road', city: 'Surat', state: 'Gujarat', pincode: '395009', country: 'India' },
   items: [{ id: 'i1', productId: 'p1', productSlug: 'pakistani-suit', productName: 'Pakistani Suit', sku: 'PS-M', size: 'M', qty: 1, unitPrice: '2499.00', lineTotal: '2499.00' }],
   payments: [], statusHistory: [{ status: 'pending', note: null, createdAt: '2026-11-29T07:00:00Z' }], shipments: [],

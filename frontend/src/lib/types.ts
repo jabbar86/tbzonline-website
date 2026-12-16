@@ -226,6 +226,8 @@ export interface OrderShipment {
 export interface CustomerOrderDetail extends CustomerOrder {
   /** Always false now: no order can be cancelled by the customer. */
   canCancel?: boolean;
+  /** YYYY-MM-DD the order is dispatched from at the earliest (India time). */
+  shipsFrom?: string | null;
   /** YYYY-MM-DD the order should ship by (India time), until it ships. */
   shipsBy?: string | null;
   subtotal: string;
