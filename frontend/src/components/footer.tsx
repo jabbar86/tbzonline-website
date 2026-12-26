@@ -7,6 +7,7 @@ import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { safeHref } from '@/lib/safe-url';
 import {
   CUSTOMER_CARE_PHONE,
+  LEGAL_NAME,
   STORE_ADDRESS,
   WHATSAPP_NUMBER,
   googleMapsUrl,
@@ -132,7 +133,12 @@ export function Footer({
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/60">
-        © {new Date().getFullYear()} {storeName}. All rights reserved.
+        <p>
+          © {new Date().getFullYear()} {storeName}. All rights reserved.
+        </p>
+        <p className="mt-1">
+          {storeName} is operated by {LEGAL_NAME} (sole proprietor), {address}.
+        </p>
       </div>
     </footer>
   );

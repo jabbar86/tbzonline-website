@@ -6,6 +6,7 @@ import { apiFetch, publicFetch } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/session';
 import {
   CUSTOMER_CARE_PHONE,
+  LEGAL_NAME,
   STORE_ADDRESS,
   WHATSAPP_NUMBER,
   googleMapsEmbedUrl,
@@ -100,7 +101,11 @@ export default async function ContactPage() {
           </ul>
 
           <div className="mt-8">
-            <h3 className="text-sm font-semibold">Store Address</h3>
+            <h3 className="text-sm font-semibold">Business</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              TBZ Online is operated by {LEGAL_NAME}, sole proprietor.
+            </p>
+            <h3 className="mt-6 text-sm font-semibold">Store Address</h3>
             <a
               href={googleMapsUrl(storeAddress)}
               target="_blank"
