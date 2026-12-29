@@ -41,7 +41,9 @@ export function ReviewForm({
   }
 
   if (state.message) {
-    return <p className="mt-4 text-sm text-ink-soft">{state.message}</p>;
+    return (
+      <p className="rise-in mt-4 text-sm text-ink-soft">{state.message}</p>
+    );
   }
 
   // Any signed-in customer may review; only a second review is refused.

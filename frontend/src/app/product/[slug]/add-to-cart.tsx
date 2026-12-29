@@ -221,7 +221,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
               return (
                 <label
                   key={option}
-                  className={`relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border px-3 text-sm ${
+                  className={`relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border px-3 text-sm transition-colors duration-150 ${
                     !available
                       ? 'cursor-not-allowed border-border-subtle text-ink-muted/45'
                       : selected
@@ -289,7 +289,7 @@ export function AddToCart({ product }: { product: ProductDetail }) {
         <button
           type="submit"
           disabled
-          className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
+          className="press h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
         >
           Out of stock
         </button>
@@ -300,16 +300,20 @@ export function AddToCart({ product }: { product: ProductDetail }) {
             name="intent"
             value="add"
             disabled={!canAdd || buying}
-            className="h-12 border border-ink bg-white text-xs font-semibold tracking-[0.18em] text-ink uppercase transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-ink"
+            className="press h-12 border border-ink bg-white text-xs font-semibold tracking-[0.18em] text-ink uppercase hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-ink"
           >
-            {added ? 'Added to bag' : 'Add to bag'}
+            {added ? (
+              <span className="rise-in inline-block">Added to bag ✓</span>
+            ) : (
+              'Add to bag'
+            )}
           </button>
           <button
             type="submit"
             name="intent"
             value="buy"
             disabled={!canAdd || buying}
-            className="h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
+            className="press h-12 bg-ink text-xs font-semibold tracking-[0.18em] text-white uppercase disabled:cursor-not-allowed disabled:opacity-40"
           >
             {buying ? 'Going to checkout…' : 'Buy now'}
           </button>

@@ -21,6 +21,7 @@ export function ProductGallery({
   alt: string;
 }) {
   const [index, setIndex] = useState(0);
+  const [firstPhoto] = useState(images[0]);
   const touchX = useRef<number | null>(null);
   const count = images.length;
 
@@ -46,12 +47,17 @@ export function ProductGallery({
           else if (start - end > SWIPE_PX) go(index + 1);
         }}
       >
-        {/* Keyed so zoom resets when the photo changes. */}
-        <ProductImage
+        {/* Keyed so zoom resets, and the new photo fades in, on change. */}
+        <div
           key={images[index]}
-          src={images[index]}
-          alt={`${alt}, photo ${index + 1} of ${count}`}
-        />
+          // Not on the photo shown at load: it must paint at once.
+          className={images[index] === firstPhoto ? undefined : 'photo-fade'}
+        >
+          <ProductImage
+            src={images[index]}
+            alt={`${alt}, photo ${index + 1} of ${count}`}
+          />
+        </div>
 
         <button
           type="button"

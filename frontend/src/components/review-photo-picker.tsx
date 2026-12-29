@@ -92,7 +92,7 @@ export function ReviewPhotoPicker({
         {photos.map((photo, index) => (
           <div
             key={photo.preview}
-            className="relative size-20 overflow-hidden border border-border-subtle"
+            className="thumb-in relative size-20 overflow-hidden border border-border-subtle"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
             <img

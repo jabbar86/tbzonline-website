@@ -50,6 +50,43 @@ body {
   }
 }
 
+@keyframes tbz-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes tbz-thumb-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Product photo cross-fade when the shopper changes photo or colour. */
+.photo-fade {
+  animation: tbz-fade 0.35s ease-out both;
+}
+
+/* A short appearance for things that just happened ("Added to bag", "Thanks"). */
+.rise-in {
+  animation: tbz-rise 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* A photo the customer just added to their review. */
+.thumb-in {
+  animation: tbz-thumb-in 0.25s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Buttons give a little under the finger, so a tap feels registered. */
+.press {
+  transition-property: transform, color, background-color, border-color;
+  transition-duration: 150ms;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 /* Hidden until observed, so nothing flashes in before it is revealed. */
 .reveal {
   opacity: 0;
@@ -84,6 +121,10 @@ body {
   .reveal[data-shown='true'] {
     opacity: 1;
     animation: none;
+  }
+
+  .press:active:not(:disabled) {
+    transform: none;
   }
 }
 

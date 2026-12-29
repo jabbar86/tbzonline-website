@@ -17,6 +17,7 @@ import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
 import { Price } from '@/components/price';
+import { Reveal } from '@/components/reveal';
 
 /** One API call per request, shared by the page and its metadata. */
 const getProduct = cache(async (slug: string): Promise<ProductDetail> => {
@@ -252,8 +253,9 @@ export default async function ProductPage({
             </p>
           ) : (
             <ul className="mt-4 flex flex-col gap-4">
-              {reviews.rows.map((review) => (
+              {reviews.rows.map((review, index) => (
                 <li key={review.id} className="border-t border-border-subtle pt-4">
+                  <Reveal delay={Math.min(index, 4) * 60}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Stars rating={review.rating} />
                     <p className="text-sm font-semibold">
@@ -287,6 +289,7 @@ export default async function ProductPage({
                       ))}
                     </div>
                   ) : null}
+                  </Reveal>
                 </li>
               ))}
             </ul>
