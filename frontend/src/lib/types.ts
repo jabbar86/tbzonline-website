@@ -197,6 +197,12 @@ export interface PrivacyPolicy {
   contact: string;
 }
 
+/** Every published review, for the homepage's headline rating. */
+export interface ReviewSummary {
+  count: number;
+  average: number;
+}
+
 export interface ReviewHighlight {
   id: string;
   rating: number;

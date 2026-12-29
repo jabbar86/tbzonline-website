@@ -1,20 +1,29 @@
 import Link from 'next/link';
 import { Reveal } from '@/components/reveal';
 import { Stars } from '@/components/stars';
-import type { ReviewHighlight } from '@/lib/types';
+import type { ReviewHighlight, ReviewSummary } from '@/lib/types';
 
 /**
  * Real published reviews, in place of the single hand-written testimonial that
  * used to sit here. Renders nothing when there are none: an empty section is
  * honest, an invented quote is not.
  */
-export function ReviewHighlights({ reviews }: { reviews: ReviewHighlight[] }) {
+export function ReviewHighlights({
+  reviews,
+  summary,
+}: {
+  reviews: ReviewHighlight[];
+  /** All published reviews; the cards are only those with a comment. */
+  summary?: ReviewSummary;
+}) {
   if (reviews.length === 0) {
     return null;
   }
 
-  const average =
-    reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+  const count = summary?.count || reviews.length;
+  const average = summary?.count
+    ? summary.average
+    : reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
 
   return (
     <section className="bg-surface-warm px-4 py-12 sm:px-5 sm:py-16">
@@ -26,8 +35,8 @@ export function ReviewHighlights({ reviews }: { reviews: ReviewHighlight[] }) {
           <div className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-muted">
             <Stars rating={Math.round(average)} />
             <span>
-              {average.toFixed(1)} from {reviews.length}{' '}
-              {reviews.length === 1 ? 'review' : 'reviews'}
+              {average.toFixed(1)} from {count}{' '}
+              {count === 1 ? 'review' : 'reviews'}
             </span>
           </div>
         </div>

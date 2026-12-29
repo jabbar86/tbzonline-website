@@ -19,6 +19,7 @@ import type {
   Paginated,
   ProductCard as ProductCardType,
   ReviewHighlight,
+  ReviewSummary,
   ShopSettings,
 } from '@/lib/types';
 
@@ -54,9 +55,9 @@ export default async function HomePage() {
       rows: [],
     })),
     publicFetch<ShopSettings>('/store/settings').catch(() => null),
-    publicFetch<{ rows: ReviewHighlight[] }>(
+    publicFetch<{ rows: ReviewHighlight[]; summary?: ReviewSummary }>(
       '/store/reviews/highlights',
-    ).catch(() => ({ rows: [] as ReviewHighlight[] })),
+    ).catch(() => ({ rows: [] as ReviewHighlight[], summary: undefined })),
     ]);
 
   const newArrivals = withLookbook(arrivals.rows, LOOKBOOK_ARRIVALS);
@@ -117,7 +118,10 @@ export default async function HomePage() {
         products={bestsellers}
       />
 
-      <ReviewHighlights reviews={highlights.rows} />
+      <ReviewHighlights
+        reviews={highlights.rows}
+        summary={highlights.summary}
+      />
 
       <section className="border-y border-border-subtle bg-canvas">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
