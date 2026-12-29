@@ -55,6 +55,8 @@ export interface ProductReview {
   id: string;
   rating: number;
   body: string | null;
+  /** Up to three photos the customer added. */
+  photoUrls?: string[];
   createdAt: string;
   customerName: string;
 }

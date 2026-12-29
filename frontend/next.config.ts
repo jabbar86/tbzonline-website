@@ -1,6 +1,13 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      // Reviews carry up to three photos, shrunk in the browser to about
+      // 200–500KB each. The default 1MB would refuse some of them.
+      bodySizeLimit: '4mb',
+    },
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '*.supabase.co' },

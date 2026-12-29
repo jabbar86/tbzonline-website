@@ -5,6 +5,9 @@ import { cookies } from 'next/headers';
 import { ApiError, apiFetch } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/session';
 
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
 export type ReviewState = { error?: string; message?: string };
 
 export type ReviewEligibility =
@@ -37,15 +40,37 @@ export async function submitReview(
 ): Promise<ReviewState> {
   const rating = Number(formData.get('rating'));
   const body = String(formData.get('body') ?? '').trim();
+  const photos = formData
+    .getAll('photos')
+    .filter((value): value is File => value instanceof File && value.size > 0);
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     return { error: 'Choose a rating from 1 to 5.' };
+  }
+  if (photos.length > MAX_PHOTOS) {
+    return { error: `Add up to ${MAX_PHOTOS} photos.` };
+  }
+  if (photos.some((photo) => !photo.type.startsWith('image/'))) {
+    return { error: 'Photos must be images.' };
+  }
+  if (photos.some((photo) => photo.size > MAX_PHOTO_BYTES)) {
+    return { error: 'Each photo must be 5MB or smaller.' };
+  }
+
+  // Plain JSON without photos; multipart with them.
+  let payload: BodyInit = JSON.stringify({ rating, body: body || undefined });
+  if (photos.length > 0) {
+    const multipart = new FormData();
+    multipart.set('rating', String(rating));
+    if (body) multipart.set('body', body);
+    for (const photo of photos) multipart.append('photos', photo, photo.name);
+    payload = multipart;
   }
 
   try {
     await apiFetch(`/store/products/${encodeURIComponent(slug)}/reviews`, {
       method: 'POST',
-      body: JSON.stringify({ rating, body: body || undefined }),
+      body: payload,
     });
     revalidatePath(`/product/${slug}`);
     return { message: 'Thanks — your review is waiting for approval.' };

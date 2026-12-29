@@ -22,7 +22,10 @@ export async function apiFetch<T>(
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      // Multipart bodies set their own type, with the boundary.
+      ...(init?.body instanceof FormData
+        ? {}
+        : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },

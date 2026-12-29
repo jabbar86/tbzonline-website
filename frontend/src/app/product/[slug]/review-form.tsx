@@ -1,8 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { StarRatingInput } from '@/components/star-rating-input';
+import {
+  ReviewPhotoPicker,
+  withPhotos,
+  type ReviewPhoto,
+} from '@/components/review-photo-picker';
 import {
   submitReview,
   type ReviewEligibility,
@@ -22,6 +27,7 @@ export function ReviewForm({
 }) {
   const action = submitReview.bind(null, slug);
   const [state, formAction, pending] = useActionState(action, initial);
+  const [photos, setPhotos] = useState<ReviewPhoto[]>([]);
 
   if (!signedIn) {
     return (
@@ -48,7 +54,9 @@ export function ReviewForm({
   }
 
   return (
-    <form action={formAction} className="mt-4 flex flex-col gap-3">
+    <form
+      action={(formData) => formAction(withPhotos(formData, photos))}
+      className="mt-4 flex flex-col gap-3">
       <StarRatingInput />
       <label className="flex flex-col gap-1.5 text-sm">
         Comment
@@ -59,6 +67,7 @@ export function ReviewForm({
           className="border border-border-subtle bg-white px-3 py-2 text-sm"
         />
       </label>
+      <ReviewPhotoPicker photos={photos} onChange={setPhotos} />
       {state.error ? (
         <p className="text-sm text-red-700" role="alert">
           {state.error}

@@ -5,6 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { StarRatingInput } from '@/components/star-rating-input';
 import {
+  ReviewPhotoPicker,
+  withPhotos,
+  type ReviewPhoto,
+} from '@/components/review-photo-picker';
+import {
   isSignedIn,
   submitReview,
   type ReviewState,
@@ -343,6 +348,7 @@ function PopupReviewForm({
 }) {
   const router = useRouter();
   const [comment, setComment] = useState(draft?.body ?? '');
+  const [photos, setPhotos] = useState<ReviewPhoto[]>([]);
   const addChip = (chip: string) =>
     setComment((text) =>
       text.includes(chip)
@@ -375,7 +381,11 @@ function PopupReviewForm({
 
   return (
     <form
-      action={signedIn ? formAction : signInToSubmit}
+      action={
+        signedIn
+          ? (formData) => formAction(withPhotos(formData, photos))
+          : signInToSubmit
+      }
       className="mt-4 flex flex-col gap-3"
     >
       <StarRatingInput large defaultValue={draft?.rating ?? 0} />
@@ -404,6 +414,11 @@ function PopupReviewForm({
           className="border border-border-subtle bg-white px-3 py-2 text-sm"
         />
       </label>
+      {/* A guest's draft is kept in this browser, which cannot hold photos;
+          they can add them on the product page once signed in. */}
+      {signedIn ? (
+        <ReviewPhotoPicker photos={photos} onChange={setPhotos} />
+      ) : null}
       {state.error ? (
         <p className="text-sm text-red-700" role="alert">
           {state.error}

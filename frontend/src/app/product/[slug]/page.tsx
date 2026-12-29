@@ -263,6 +263,30 @@ export default async function ProductPage({
                   {review.body ? (
                     <p className="mt-1 text-sm text-ink-muted">{review.body}</p>
                   ) : null}
+                  {review.photoUrls?.length ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {review.photoUrls.map((url, index) => (
+                        <a
+                          key={url}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer nofollow"
+                          className="block size-20 overflow-hidden border border-border-subtle"
+                        >
+                          {/* Plain img: customer photos are already small,
+                              and the Hobby plan's image quota is for the
+                              catalogue. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={url}
+                            alt={`Photo ${index + 1} from ${review.customerName}`}
+                            loading="lazy"
+                            className="size-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
