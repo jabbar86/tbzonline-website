@@ -3,7 +3,7 @@
 import { Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-/** Stop a little before Cashfree does, so nobody pays into an expired order. */
+/** Stop a little before the gateway does, so nobody pays into an expired order. */
 const SAFETY_MS = 30_000;
 
 /** The bar's height: 44px of text plus the 4px progress line. */
@@ -16,17 +16,23 @@ const HEIGHT = `calc(100dvh - ${BAR_PX}px - env(safe-area-inset-top, 0px))`;
  * Cashfree's pop-up is a full-screen #cashfree-modal-container at the top
  * stacking level, injected after the page, and positioned with inline
  * !important styles that no stylesheet can override. While the bar shows,
- * those inline styles are adjusted so the pop-up starts below it.
+ * those inline styles are adjusted so the pop-up starts below it. Razorpay's
+ * .razorpay-container is full-screen the same way and gets the same.
  */
 function makeRoom(): () => void {
   const fit = () => {
-    const container = document.getElementById('cashfree-modal-container');
-    if (!container) return;
-    if (container.style.getPropertyValue('top') !== TOP) {
-      container.style.setProperty('top', TOP, 'important');
-    }
-    if (container.style.getPropertyValue('height') !== HEIGHT) {
-      container.style.setProperty('height', HEIGHT, 'important');
+    const containers = [
+      document.getElementById('cashfree-modal-container'),
+      document.querySelector<HTMLElement>('.razorpay-container'),
+    ];
+    for (const container of containers) {
+      if (!container) continue;
+      if (container.style.getPropertyValue('top') !== TOP) {
+        container.style.setProperty('top', TOP, 'important');
+      }
+      if (container.style.getPropertyValue('height') !== HEIGHT) {
+        container.style.setProperty('height', HEIGHT, 'important');
+      }
     }
   };
   fit();

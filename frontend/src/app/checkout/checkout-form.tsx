@@ -15,6 +15,7 @@ import {
 } from '@/lib/cart';
 import type { Address } from '@/lib/types';
 import { openCashfreePopup } from '@/lib/cashfree';
+import { openRazorpayPopup } from '@/lib/razorpay';
 import { PaymentCountdown } from './payment-countdown';
 import { useTrackBag } from '@/components/track-event';
 import { cartParams, track, trackOnce } from '@/lib/analytics';
@@ -62,7 +63,7 @@ export function CheckoutForm({
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ orderNumber: string; link: string }>();
   const [pending, setPending] = useState(false);
-  // The order being paid in Cashfree's pop-up, for the countdown above it.
+  // The order being paid in the gateway's pop-up, for the countdown above it.
   const [paying, setPaying] = useState<{
     orderNumber: string;
     returnUrl: string;
@@ -128,8 +129,8 @@ export function CheckoutForm({
         <div className="py-8">
           <h2 className="font-display text-3xl">Complete your payment</h2>
           <p className="mt-3 text-sm text-ink-muted">
-            Order {paying.orderNumber} is waiting for payment in the Cashfree
-            window. If you close it without paying, your items go back to your
+            Order {paying.orderNumber} is waiting for payment in the secure
+            payment window. If you close it without paying, your items go back to your
             bag.
           </p>
           <button
@@ -200,7 +201,7 @@ export function CheckoutForm({
           payment_type: cod ? 'Cash on delivery' : 'Online',
         });
 
-        if (result.paymentSessionId) {
+        if (result.paymentSessionId || result.razorpay) {
           // The bag empties as they go to pay, but a copy is kept against
           // the order: if the payment does not go through, the return page
           // sends them back to /cart, which puts the items back.
@@ -219,10 +220,12 @@ export function CheckoutForm({
             totalMs: expiresAt - Date.now(),
           });
 
-          const outcome = await openCashfreePopup(
-            result.paymentSessionId,
-            result.paymentMode ?? 'production',
-          );
+          const outcome = result.razorpay
+            ? await openRazorpayPopup(result.razorpay, expiresAt)
+            : await openCashfreePopup(
+                result.paymentSessionId ?? '',
+                result.paymentMode ?? 'production',
+              );
           if (outcome.kind === 'error') {
             restorePendingCart(orderNumber);
             setPaying(null);
@@ -370,7 +373,7 @@ export function CheckoutForm({
             checked={method === 'online'}
             onSelect={setMethod}
             title="Pay online"
-            hint="UPI, cards and netbanking via Cashfree."
+            hint="UPI, cards and netbanking."
           />
           {codEnabled ? (
             <PaymentChoice
@@ -537,7 +540,7 @@ export function CheckoutForm({
           Please check your size, colour and address before paying.
         </p>
         <p className="mt-2 text-xs text-ink-muted">
-          Cashfree&apos;s secure payment window opens right here, with a timer
+          A secure payment window opens right here, with a timer
           at the top. Please complete the payment within 15 minutes; after
           that the order expires and your items return to your bag.
         </p>

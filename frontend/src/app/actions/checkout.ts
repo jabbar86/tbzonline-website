@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { clientIpHeaders, turnstileHeaders } from '@/lib/request-headers';
 import { SESSION_COOKIE } from '@/lib/session';
+import type { RazorpayCheckout } from '@/lib/razorpay';
 import type { CartItem } from '@/lib/types';
 
 export type PaymentMethod = 'cod' | 'online';
@@ -15,6 +16,8 @@ export interface CheckoutState {
   /** Cashfree payment session to open checkout with, and the SDK mode. */
   paymentSessionId?: string;
   paymentMode?: 'sandbox' | 'production';
+  /** Set instead when the store takes payment through Razorpay. */
+  razorpay?: RazorpayCheckout;
   /** ISO timestamp the link stops being payable. */
   expiresAt?: string;
   /** A guest's order secret, for the order link (/orders/<n>?key=...). */
@@ -26,9 +29,11 @@ interface CheckoutResponse {
   orderNumber: string;
   accessKey?: string;
   payment?: {
+    gateway?: 'cashfree' | 'razorpay';
     method: string;
-    paymentSessionId: string;
-    mode: 'sandbox' | 'production';
+    paymentSessionId?: string;
+    mode?: 'sandbox' | 'production';
+    razorpay?: RazorpayCheckout;
     expiresAt: string;
   };
 }
@@ -91,6 +96,7 @@ export async function placeOrder(
       orderNumber: order.orderNumber,
       paymentSessionId: order.payment?.paymentSessionId,
       paymentMode: order.payment?.mode,
+      razorpay: order.payment?.razorpay,
       expiresAt: order.payment?.expiresAt,
       accessKey: order.accessKey,
     };
