@@ -11,7 +11,8 @@ import { ShopPagination } from './shop-pagination';
 import { CategorySelect, ColorFilter, SizeFilter } from './shop-sidebar';
 import { ActiveFilterChips, ShopMobileFilters } from './shop-mobile-filters';
 import { ShopToolbar } from './shop-toolbar';
-import { paramsFromRecord, shopHref } from './shop-query';
+import { PriceFilter } from './shop-price-filter';
+import { paramsFromRecord, priceParam, shopHref } from './shop-query';
 import { Photo } from '@/components/photo';
 import { TrackEvent } from '@/components/track-event';
 
@@ -89,12 +90,20 @@ export default async function ShopPage({
     const value = current.get(key);
     if (value) query.set(key, value);
   }
+  for (const key of ['minPrice', 'maxPrice'] as const) {
+    const value = priceParam(current, key);
+    if (value) query.set(key, value);
+  }
   query.set('limit', limit);
   query.set('page', String(page));
 
   const filterQuery = new URLSearchParams();
   for (const key of ['category', 'search', 'color', 'size', 'featured', 'sale']) {
     const value = current.get(key);
+    if (value) filterQuery.set(key, value);
+  }
+  for (const key of ['minPrice', 'maxPrice'] as const) {
+    const value = priceParam(current, key);
     if (value) filterQuery.set(key, value);
   }
 
@@ -186,6 +195,12 @@ export default async function ShopPage({
           <aside className="hidden flex-col gap-8 lg:flex">
             <CategorySelect categories={filters.categories} />
 
+            <div>
+              <p className="mb-4 text-xs font-semibold tracking-[0.14em] uppercase">
+                Filter by price
+              </p>
+              <PriceFilter />
+            </div>
             <ColorFilter colors={filters.colors} />
             <SizeFilter sizes={filters.sizes} />
           </aside>

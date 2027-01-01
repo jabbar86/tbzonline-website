@@ -1,3 +1,5 @@
+import { formatCurrency } from '@/lib/format';
+
 export function shopHref(
   current: URLSearchParams,
   patch: Record<string, string | null>,
@@ -14,6 +16,8 @@ export function shopHref(
     'category',
     'color',
     'size',
+    'minPrice',
+    'maxPrice',
     'featured',
     'sale',
     'sort',
@@ -35,6 +39,25 @@ export function paramsFromRecord(
     if (typeof value === 'string' && value) query.set(key, value);
   }
   return query;
+}
+
+/** A price limit from the address, or null when missing or not a whole number. */
+export function priceParam(
+  params: URLSearchParams,
+  key: 'minPrice' | 'maxPrice',
+): string | null {
+  const value = params.get(key) ?? '';
+  return /^\d{1,7}$/.test(value) ? String(Number(value)) : null;
+}
+
+/** The chosen price range in words, or null when there is none. */
+export function priceLabel(params: URLSearchParams): string | null {
+  const min = priceParam(params, 'minPrice');
+  const max = priceParam(params, 'maxPrice');
+  if (min && max) return `${formatCurrency(min)} – ${formatCurrency(max)}`;
+  if (max) return `Under ${formatCurrency(max)}`;
+  if (min) return `Above ${formatCurrency(min)}`;
+  return null;
 }
 
 /** The choices ticked in a multi-choice filter: "Black,Maroon" -> [...]. */

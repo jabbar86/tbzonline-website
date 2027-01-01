@@ -10,6 +10,8 @@ import type { MetadataRoute } from 'next';
 const FILTER_PARAMS = [
   'color',
   'size',
+  'minPrice',
+  'maxPrice',
   'sort',
   'limit',
   'cols',

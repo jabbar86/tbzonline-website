@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { inList, shopHref, toggleHref } from './shop-query';
 
 export function CategorySelect({
@@ -64,21 +65,37 @@ export const STANDARD_COLORS = [
   'Olive',
 ];
 
+/** Colours listed before "Show all". */
+const COLORS_SHOWN = 8;
+
 export function ColorFilter({
   colors,
 }: {
   colors: { name: string; count: number }[];
 }) {
   const params = useSearchParams();
-  const options = mergeFacets(STANDARD_COLORS, colors);
+  const [expanded, setExpanded] = useState(false);
+  const merged = mergeFacets(STANDARD_COLORS, colors);
+  // Colours with products first, so the short list is never a row of zeros.
+  const options = [
+    ...merged.filter((color) => color.count > 0),
+    ...merged.filter((color) => color.count === 0),
+  ];
+  // A ticked colour always stays in view, or it could not be unticked.
+  const visible = expanded
+    ? options
+    : options.filter(
+        (color, index) =>
+          index < COLORS_SHOWN || inList(params, 'color', color.name),
+      );
 
   return (
     <div>
       <p className="text-xs font-semibold tracking-[0.14em] uppercase">
         Filter by colour
       </p>
-      <ul className="mt-4 max-h-64 overflow-y-auto pr-1">
-        {options.map((color) => {
+      <ul id="colour-options" className="mt-4">
+        {visible.map((color) => {
           const active = inList(params, 'color', color.name);
           return (
             <li key={color.name}>
@@ -113,6 +130,17 @@ export function ColorFilter({
           );
         })}
       </ul>
+      {options.length > COLORS_SHOWN ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          aria-controls="colour-options"
+          className="mt-2 text-sm font-semibold text-ink underline underline-offset-4"
+        >
+          {expanded ? 'Show fewer' : `Show all ${options.length} colours`}
+        </button>
+      ) : null}
     </div>
   );
 }

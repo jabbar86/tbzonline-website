@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   ArrowUpDown,
+  IndianRupee,
   LayoutGrid,
   Palette,
   Ruler,
@@ -17,11 +18,18 @@ import {
   mergeFacets,
   swatch,
 } from './shop-sidebar';
-import { inList, listParam, shopHref, toggleHref } from './shop-query';
+import { PriceFilter } from './shop-price-filter';
+import {
+  inList,
+  listParam,
+  priceLabel,
+  shopHref,
+  toggleHref,
+} from './shop-query';
 
 type Facet = { name: string; count: number };
 type Category = { slug: string; name: string; count: number };
-type Sheet = 'sort' | 'category' | 'size' | 'colour' | 'filters' | null;
+type Sheet = 'sort' | 'category' | 'price' | 'size' | 'colour' | 'filters' | null;
 
 const SORTS = [
   { value: 'latest', label: 'Latest' },
@@ -47,14 +55,14 @@ export function ShopMobileFilters({
 }) {
   const params = useSearchParams();
   // Sort and Category are single choices: remembered with the filters they
-  // were opened on, so following one of their links closes them. Size,
-  // Colour and Filters take several ticks, so they stay open until closed.
+  // were opened on, so following one of their links closes them. Price,
+  // Size, Colour and Filters take several choices, so they stay open until closed.
   const query = params.toString();
   const [opened, setOpened] = useState<{ sheet: Sheet; query: string } | null>(
     null,
   );
   const multi = (sheet: Sheet) =>
-    sheet === 'size' || sheet === 'colour' || sheet === 'filters';
+    sheet === 'price' || sheet === 'size' || sheet === 'colour' || sheet === 'filters';
   const open =
     opened && (multi(opened.sheet) || opened.query === query)
       ? opened.sheet
@@ -69,6 +77,7 @@ export function ShopMobileFilters({
       : (params.get('category') ?? '');
   const size = listParam(params, 'size').length > 0;
   const colour = listParam(params, 'color').length > 0;
+  const price = priceLabel(params) !== null;
   const sort = params.get('sort') ?? 'latest';
 
   const colourOptions = mergeFacets(STANDARD_COLORS, colors);
@@ -155,7 +164,7 @@ export function ShopMobileFilters({
     </OptionList>
   );
 
-  const anyFilter = Boolean(category || size || colour);
+  const anyFilter = Boolean(category || price || size || colour);
 
   return (
     <>
@@ -163,9 +172,10 @@ export function ShopMobileFilters({
         aria-label="Sort and filter"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-5">
+        <div className="mx-auto grid max-w-xl grid-cols-6">
           <BarButton icon={<ArrowUpDown />} label="Sort" active={sort !== 'latest'} onClick={() => setOpen('sort')} />
           <BarButton icon={<LayoutGrid />} label="Category" active={Boolean(category)} onClick={() => setOpen('category')} />
+          <BarButton icon={<IndianRupee />} label="Price" active={price} onClick={() => setOpen('price')} />
           <BarButton icon={<Ruler />} label="Size" active={size} onClick={() => setOpen('size')} />
           <BarButton icon={<Palette />} label="Colour" active={colour} onClick={() => setOpen('colour')} />
           <BarButton icon={<SlidersHorizontal />} label="Filters" active={anyFilter} onClick={() => setOpen('filters')} />
@@ -188,6 +198,23 @@ export function ShopMobileFilters({
 
       <BottomSheet title="Category" open={open === 'category'} onClose={() => setOpen(null)}>
         {categoryList}
+      </BottomSheet>
+
+      <BottomSheet
+        title="Price"
+        open={open === 'price'}
+        onClose={() => setOpen(null)}
+        footer={
+          <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            >
+              Show results
+            </button>
+        }
+      >
+        <PriceFilter />
       </BottomSheet>
 
       <BottomSheet
@@ -236,6 +263,8 @@ export function ShopMobileFilters({
                 category: null,
                 featured: null,
                 sale: null,
+                minPrice: null,
+                maxPrice: null,
                 size: null,
                 color: null,
               })}
@@ -263,6 +292,12 @@ export function ShopMobileFilters({
               Category
             </h3>
             {categoryList}
+          </section>
+          <section>
+            <h3 className="mb-3 text-xs font-semibold tracking-[0.14em] uppercase">
+              Price
+            </h3>
+            <PriceFilter />
           </section>
           <section>
             <h3 className="mb-3 text-xs font-semibold tracking-[0.14em] uppercase">
@@ -303,6 +338,13 @@ export function ActiveFilterChips({
   }
   if (params.get('sale')) {
     chips.push({ label: 'Sale', href: shopHref(params, { sale: null }) });
+  }
+  const price = priceLabel(params);
+  if (price) {
+    chips.push({
+      label: price,
+      href: shopHref(params, { minPrice: null, maxPrice: null }),
+    });
   }
   for (const size of listParam(params, 'size')) {
     chips.push({ label: `Size ${size}`, href: toggleHref(params, 'size', size) });
@@ -422,8 +464,14 @@ function BottomSheet({
             <X className="size-5" />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4">
           {children}
+          {/* Fades the last visible row while there is more below; at the
+              end it sits under the content and covers nothing. */}
+          <div
+            aria-hidden
+            className="pointer-events-none sticky bottom-0 h-10 bg-gradient-to-t from-white to-transparent"
+          />
         </div>
         {footer ? (
           <div className="border-t border-border-subtle px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
