@@ -4,7 +4,9 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 /**
- * Fades its children up the first time they scroll into view.
+ * Fades its children up the first time they scroll into view. They are
+ * visible from the start and only hidden while waiting below the screen, so
+ * a slow or failed script never leaves an empty space where products belong.
  *
  * Uses IntersectionObserver and a data attribute rather than React state: the
  * animation is a presentation detail, so it does not need to cause a render,
@@ -29,30 +31,39 @@ export function Reveal({
       return;
     }
 
-    // Anything already on screen (or a browser without the API) shows at once
-    // rather than waiting for a scroll that may never come.
-    if (typeof IntersectionObserver === 'undefined') {
-      node.dataset.shown = 'true';
+    // Anything already on screen or scrolled past (or a browser without the
+    // API) stays as it is rather than blinking out and back in.
+    if (
+      typeof IntersectionObserver === 'undefined' ||
+      node.getBoundingClientRect().top < window.innerHeight
+    ) {
       return;
     }
+
+    node.dataset.waiting = 'true';
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            (entry.target as HTMLElement).dataset.shown = 'true';
+            const target = entry.target as HTMLElement;
+            delete target.dataset.waiting;
+            target.dataset.shown = 'true';
             observer.unobserve(entry.target);
           }
         }
       },
-      // Starts slightly before the element reaches the fold, so it has
-      // finished arriving by the time it is properly in view.
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+      // Starts just before the element reaches the screen, so a quick scroll
+      // meets products rather than an empty space.
+      { rootMargin: '0px 0px 120px 0px' },
     );
 
     observer.observe(node);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      delete node.dataset.waiting;
+    };
   }, []);
 
   return (

@@ -87,8 +87,9 @@ body {
   transform: scale(0.98);
 }
 
-/* Hidden until observed, so nothing flashes in before it is revealed. */
-.reveal {
+/* Hidden only once the script is running and the item is still below the
+   screen. Without the script (slow phone, failed download) it just shows. */
+.reveal[data-waiting='true'] {
   opacity: 0;
 }
 
@@ -117,7 +118,7 @@ body {
     scroll-behavior: auto !important;
   }
 
-  .reveal,
+  .reveal[data-waiting='true'],
   .reveal[data-shown='true'] {
     opacity: 1;
     animation: none;

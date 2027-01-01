@@ -64,6 +64,7 @@ export function ShopToolbar({
           }}
         >
           <option value="latest">Sort by latest</option>
+          <option value="best_selling">Best selling</option>
           <option value="price_asc">Price: low to high</option>
           <option value="price_desc">Price: high to low</option>
           <option value="name">Name A–Z</option>

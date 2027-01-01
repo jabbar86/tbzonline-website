@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError, apiFetch, publicFetch } from '@/lib/api';
 import { safeInstagramHref } from '@/lib/safe-url';
 import { SESSION_COOKIE } from '@/lib/session';
-import type { ProductDetail, ProductReview } from '@/lib/types';
+import type {
+  Paginated,
+  ProductCard as ProductCardType,
+  ProductDetail,
+  ProductReview,
+} from '@/lib/types';
 import { AddToCart } from './add-to-cart';
 import { TrackEvent } from '@/components/track-event';
 import { CURRENCY } from '@/lib/analytics';
@@ -16,6 +22,7 @@ import { fetchReviewEligibility } from '@/app/actions/reviews';
 import { InstagramIcon } from '@/components/instagram-icon';
 import { Stars } from '@/components/stars';
 import { ReviewForm } from './review-form';
+import { ProductCard } from '@/components/product-card';
 import { Price } from '@/components/price';
 import { Reveal } from '@/components/reveal';
 
@@ -30,6 +37,27 @@ const getProduct = cache(async (slug: string): Promise<ProductDetail> => {
     throw error;
   }
 });
+
+/** Up to four pieces to look at next: best sellers of the same category, then of the shop. */
+async function getRelated(product: ProductDetail): Promise<ProductCardType[]> {
+  const list = (query: string) =>
+    publicFetch<Paginated<ProductCardType>>(
+      `/store/products?sort=best_selling&inStock=true&limit=8${query}`,
+    )
+      .then((result) => result.rows.filter((row) => row.id !== product.id))
+      .catch(() => [] as ProductCardType[]);
+
+  const same = product.category
+    ? await list(`&category=${encodeURIComponent(product.category.slug)}`)
+    : [];
+  if (same.length >= 4) return same.slice(0, 4);
+
+  const others = await list('');
+  return [
+    ...same,
+    ...others.filter((row) => !same.some((item) => item.id === row.id)),
+  ].slice(0, 4);
+}
 
 /** Plain text of a description, for search snippets. */
 function snippet(text: string | null | undefined, max = 155): string {
@@ -75,7 +103,7 @@ export default async function ProductPage({
 
   const signedIn = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
 
-  const [wishlist, reviews] = await Promise.all([
+  const [wishlist, reviews, related] = await Promise.all([
     // Only asked for when it can be answered; a signed-out visitor gets the
     // sign-in prompt instead and no wasted request.
     signedIn
@@ -88,6 +116,7 @@ export default async function ProductPage({
     publicFetch<{ rows: ProductReview[] }>(
       `/store/products/${encodeURIComponent(slug)}/reviews`,
     ).catch(() => ({ rows: [] as ProductReview[] })),
+    getRelated(product),
   ]);
 
   // The chosen thumbnail first, then the rest in their saved order.
@@ -298,6 +327,31 @@ export default async function ProductPage({
         </div>
       </div>
       </ProductColourProvider>
+
+      {related.length > 0 ? (
+        <section className="mt-12 border-t border-border-subtle pt-10 sm:mt-16">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 className="font-display text-2xl sm:text-3xl">
+              You may also like
+            </h2>
+            <Link
+              href={
+                product.category
+                  ? `/shop?category=${encodeURIComponent(product.category.slug)}`
+                  : '/shop'
+              }
+              className="shrink-0 text-xs font-semibold tracking-[0.16em] text-accent-ink uppercase"
+            >
+              View all
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -286,6 +286,7 @@ export default async function ShopPage({
         categories={filters.categories}
         colors={filters.colors}
         sizes={filters.sizes}
+        total={products.total}
       />
     </main>
   );

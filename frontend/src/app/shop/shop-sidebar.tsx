@@ -38,7 +38,7 @@ export function CategorySelect({
         }}
       >
         <option value="">Select a category</option>
-        <option value="featured">Best sellers</option>
+        <option value="featured">Featured</option>
         <option value="sale">Sale</option>
         {categories.map((category) => (
           <option key={category.slug} value={category.slug}>
@@ -66,7 +66,7 @@ export const STANDARD_COLORS = [
 ];
 
 /** Colours listed before "Show all". */
-const COLORS_SHOWN = 8;
+const COLORS_SHOWN = 12;
 
 export function ColorFilter({
   colors,
@@ -76,13 +76,13 @@ export function ColorFilter({
   const params = useSearchParams();
   const [expanded, setExpanded] = useState(false);
   const merged = mergeFacets(STANDARD_COLORS, colors);
-  // Colours with products first, so the short list is never a row of zeros.
-  const options = [
-    ...merged.filter((color) => color.count > 0),
-    ...merged.filter((color) => color.count === 0),
-  ];
+  // Only colours that can be picked, and ticked ones so they can be unticked.
+  const options = merged.filter(
+    (color) => color.count > 0 || inList(params, 'color', color.name),
+  );
   // A ticked colour always stays in view, or it could not be unticked.
-  const visible = expanded
+  // A button for only two or three more would take as much room as they do.
+  const visible = expanded || options.length <= COLORS_SHOWN + 4
     ? options
     : options.filter(
         (color, index) =>
@@ -94,7 +94,7 @@ export function ColorFilter({
       <p className="text-xs font-semibold tracking-[0.14em] uppercase">
         Filter by colour
       </p>
-      <ul id="colour-options" className="mt-4">
+      <ul id="colour-options" className="mt-3 grid grid-cols-2 gap-x-4">
         {visible.map((color) => {
           const active = inList(params, 'color', color.name);
           return (
@@ -103,26 +103,26 @@ export function ColorFilter({
                 rel="nofollow"
                 href={toggleHref(params, 'color', color.name)}
                 aria-pressed={active}
-                className={`flex items-center justify-between gap-3 py-2 text-sm ${
+                className={`flex items-center justify-between gap-2 py-2 text-sm ${
                   active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-2">
                   <span
                     aria-hidden
-                    className={`flex size-4 items-center justify-center border text-[10px] leading-none ${
+                    className={`flex size-4 shrink-0 items-center justify-center border text-[10px] leading-none ${
                       active ? 'border-ink bg-ink text-white' : 'border-border-subtle'
                     }`}
                   >
                     {active ? '✓' : ''}
                   </span>
                   <span
-                    className="size-3.5 rounded-full border border-border-subtle"
+                    className="size-3.5 shrink-0 rounded-full border border-border-subtle"
                     style={{ background: swatch(color.name) }}
                   />
-                  {color.name}
+                  <span className="truncate">{color.name}</span>
                 </span>
-                <span className="flex size-6 items-center justify-center rounded-full bg-surface-warm text-[11px] text-ink-muted">
+                <span className="text-[11px] text-ink-muted">
                   {color.count}
                 </span>
               </Link>
@@ -130,7 +130,7 @@ export function ColorFilter({
           );
         })}
       </ul>
-      {options.length > COLORS_SHOWN ? (
+      {options.length > COLORS_SHOWN + 4 ? (
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
@@ -138,7 +138,7 @@ export function ColorFilter({
           aria-controls="colour-options"
           className="mt-2 text-sm font-semibold text-ink underline underline-offset-4"
         >
-          {expanded ? 'Show fewer' : `Show all ${options.length} colours`}
+          {expanded ? 'Show fewer' : `Show ${options.length - visible.length} more colours`}
         </button>
       ) : null}
     </div>
@@ -221,11 +221,16 @@ export function swatch(name: string): string {
     gold: '#c4956b',
     cream: '#f5ede3',
     ivory: '#f3e6c9',
+    ivorywhite: '#f6efdf',
+    sand: '#d8c3a5',
+    sky: '#9cc7e0',
     white: '#f8f4ee',
     teal: '#3d6b6b',
     grey: '#8a8680',
     gray: '#8a8680',
     brown: '#6b4a32',
   };
+  // Some colours are saved as a code rather than a name.
+  if (/^#[0-9a-f]{6}$/.test(key)) return key;
   return map[key] ?? '#c4956b';
 }

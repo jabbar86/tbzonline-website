@@ -49,7 +49,7 @@ export function ProductCard({
       </div>
       <div className="flex flex-col gap-1">
         <h3
-          className={`font-display text-sm group-hover:text-accent-ink sm:text-base ${
+          className={`line-clamp-2 font-display text-sm group-hover:text-accent-ink sm:text-base ${
             soldOut ? 'text-ink-muted' : 'text-ink'
           }`}
         >

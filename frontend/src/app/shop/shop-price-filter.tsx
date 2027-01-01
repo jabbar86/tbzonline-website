@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { priceLabel, priceParam, shopHref } from './shop-query';
 
+/** Split so each holds a fair share of the shop (pieces run ₹950–₹1,799). */
 const PRESETS: { min: string | null; max: string | null }[] = [
-  { min: null, max: '1500' },
-  { min: '1500', max: '2500' },
-  { min: '2500', max: '3500' },
-  { min: '3500', max: null },
+  { min: null, max: '1200' },
+  { min: '1200', max: '1400' },
+  { min: '1400', max: '1600' },
+  { min: '1600', max: null },
 ];
 
 /**

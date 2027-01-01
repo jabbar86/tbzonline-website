@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   Palette,
   Ruler,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -29,10 +28,11 @@ import {
 
 type Facet = { name: string; count: number };
 type Category = { slug: string; name: string; count: number };
-type Sheet = 'sort' | 'category' | 'price' | 'size' | 'colour' | 'filters' | null;
+type Sheet = 'sort' | 'category' | 'price' | 'size' | 'colour' | null;
 
 const SORTS = [
   { value: 'latest', label: 'Latest' },
+  { value: 'best_selling', label: 'Best selling' },
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
   { value: 'name', label: 'Name A–Z' },
@@ -48,21 +48,24 @@ export function ShopMobileFilters({
   categories,
   colors,
   sizes,
+  total,
 }: {
   categories: Category[];
   colors: Facet[];
   sizes: Facet[];
+  /** Products matching what is chosen now. */
+  total: number;
 }) {
   const params = useSearchParams();
   // Sort and Category are single choices: remembered with the filters they
   // were opened on, so following one of their links closes them. Price,
-  // Size, Colour and Filters take several choices, so they stay open until closed.
+  // Size and Colour take several choices, so they stay open until closed.
   const query = params.toString();
   const [opened, setOpened] = useState<{ sheet: Sheet; query: string } | null>(
     null,
   );
   const multi = (sheet: Sheet) =>
-    sheet === 'price' || sheet === 'size' || sheet === 'colour' || sheet === 'filters';
+    sheet === 'price' || sheet === 'size' || sheet === 'colour';
   const open =
     opened && (multi(opened.sheet) || opened.query === query)
       ? opened.sheet
@@ -89,7 +92,7 @@ export function ShopMobileFilters({
         All products
       </Option>
       <Option href={shopHref(params, { featured: 'true', category: null, sale: null })} active={category === 'featured'}>
-        Best sellers
+        Featured
       </Option>
       <Option href={shopHref(params, { sale: 'true', category: null, featured: null })} active={category === 'sale'}>
         Sale
@@ -138,33 +141,42 @@ export function ShopMobileFilters({
     </ul>
   );
 
-  const colourList = (
-    <OptionList>
-      {colourOptions.map((item) => {
-        const active = inList(params, 'color', item.name);
-        return (
-          <Option
-            key={item.name}
-            href={toggleHref(params, 'color', item.name)}
-            multi
-            active={active}
-            count={item.count}
-            disabled={!active && item.count === 0}
-            leading={
-              <span
-                className="size-5 rounded-full border border-border-subtle"
-                style={{ background: swatch(item.name) }}
-              />
-            }
-          >
-            {item.name}
-          </Option>
-        );
-      })}
-    </OptionList>
+  // Only colours that can be picked (and ticked ones, so they can be
+  // unticked): greyed-out rows made the list long for nothing.
+  const colourGrid = (
+    <ul className="flex flex-wrap gap-2">
+      {colourOptions
+        .filter((item) => item.count > 0 || inList(params, 'color', item.name))
+        .map((item) => {
+          const active = inList(params, 'color', item.name);
+          return (
+            <li key={item.name}>
+              <Link
+                rel="nofollow"
+                href={toggleHref(params, 'color', item.name)}
+                scroll={false}
+                aria-pressed={active}
+                className={`inline-flex min-h-11 items-center gap-2 border px-3 text-sm ${
+                  active
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-border-subtle text-ink'
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="size-4 rounded-full border border-border-subtle"
+                  style={{ background: swatch(item.name) }}
+                />
+                {item.name}
+              </Link>
+            </li>
+          );
+        })}
+    </ul>
   );
 
-  const anyFilter = Boolean(category || price || size || colour);
+  const showLabel = `Show ${total} ${total === 1 ? 'result' : 'results'}`;
+
 
   return (
     <>
@@ -172,13 +184,12 @@ export function ShopMobileFilters({
         aria-label="Sort and filter"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-6">
+        <div className="mx-auto grid max-w-xl grid-cols-5">
           <BarButton icon={<ArrowUpDown />} label="Sort" active={sort !== 'latest'} onClick={() => setOpen('sort')} />
           <BarButton icon={<LayoutGrid />} label="Category" active={Boolean(category)} onClick={() => setOpen('category')} />
           <BarButton icon={<IndianRupee />} label="Price" active={price} onClick={() => setOpen('price')} />
           <BarButton icon={<Ruler />} label="Size" active={size} onClick={() => setOpen('size')} />
           <BarButton icon={<Palette />} label="Colour" active={colour} onClick={() => setOpen('colour')} />
-          <BarButton icon={<SlidersHorizontal />} label="Filters" active={anyFilter} onClick={() => setOpen('filters')} />
         </div>
       </nav>
 
@@ -210,7 +221,7 @@ export function ShopMobileFilters({
               onClick={() => setOpen(null)}
               className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
             >
-              Show results
+              {showLabel}
             </button>
         }
       >
@@ -227,7 +238,7 @@ export function ShopMobileFilters({
               onClick={() => setOpen(null)}
               className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
             >
-              Show results
+              {showLabel}
             </button>
         }
       >
@@ -244,74 +255,11 @@ export function ShopMobileFilters({
               onClick={() => setOpen(null)}
               className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
             >
-              Show results
+              {showLabel}
             </button>
         }
       >
-        {colourList}
-      </BottomSheet>
-
-      <BottomSheet
-        title="Filters"
-        open={open === 'filters'}
-        onClose={() => setOpen(null)}
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <Link
-              rel="nofollow"
-              href={shopHref(params, {
-                category: null,
-                featured: null,
-                sale: null,
-                minPrice: null,
-                maxPrice: null,
-                size: null,
-                color: null,
-              })}
-              scroll={false}
-              aria-disabled={!anyFilter}
-              className={`flex h-12 items-center justify-center border border-ink text-xs font-semibold tracking-[0.16em] uppercase ${
-                anyFilter ? '' : 'pointer-events-none opacity-40'
-              }`}
-            >
-              Clear all
-            </Link>
-            <button
-              type="button"
-              onClick={() => setOpen(null)}
-              className="flex h-12 w-full items-center justify-center bg-ink text-xs font-semibold tracking-[0.16em] text-white uppercase"
-            >
-              Show results
-            </button>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-6">
-          <section>
-            <h3 className="mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
-              Category
-            </h3>
-            {categoryList}
-          </section>
-          <section>
-            <h3 className="mb-3 text-xs font-semibold tracking-[0.14em] uppercase">
-              Price
-            </h3>
-            <PriceFilter />
-          </section>
-          <section>
-            <h3 className="mb-3 text-xs font-semibold tracking-[0.14em] uppercase">
-              Size
-            </h3>
-            {sizeGrid}
-          </section>
-          <section>
-            <h3 className="mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
-              Colour
-            </h3>
-            {colourList}
-          </section>
-        </div>
+        {colourGrid}
       </BottomSheet>
     </>
   );
@@ -334,7 +282,7 @@ export function ActiveFilterChips({
     });
   }
   if (params.get('featured')) {
-    chips.push({ label: 'Best sellers', href: shopHref(params, { featured: null }) });
+    chips.push({ label: 'Featured', href: shopHref(params, { featured: null }) });
   }
   if (params.get('sale')) {
     chips.push({ label: 'Sale', href: shopHref(params, { sale: null }) });
@@ -370,6 +318,25 @@ export function ActiveFilterChips({
           </Link>
         </li>
       ))}
+      {chips.length > 1 ? (
+        <li>
+          <Link
+            rel="nofollow"
+            href={shopHref(params, {
+              category: null,
+              featured: null,
+              sale: null,
+              minPrice: null,
+              maxPrice: null,
+              size: null,
+              color: null,
+            })}
+            className="inline-flex h-8 items-center px-1 text-xs font-semibold text-ink underline underline-offset-4"
+          >
+            Clear all
+          </Link>
+        </li>
+      ) : null}
     </ul>
   );
 }
@@ -517,7 +484,7 @@ function Option({
         aria-current={!multi && active ? 'true' : undefined}
         aria-pressed={multi ? active : undefined}
         aria-disabled={disabled}
-        className={`flex min-h-12 items-center justify-between gap-3 border-b border-border-subtle text-sm last:border-b-0 ${
+        className={`flex min-h-11 items-center justify-between gap-3 border-b border-border-subtle text-sm last:border-b-0 ${
           disabled ? 'pointer-events-none text-ink-muted/50' : active ? 'font-semibold text-ink' : 'text-ink-soft'
         }`}
       >

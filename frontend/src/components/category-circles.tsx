@@ -18,7 +18,7 @@ export function CategoryCircles({
   const rows = categories.length ? categories : FALLBACK;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
+    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-10">
       {/* Same heading as the product rows below (New Arrivals, Best Sellers). */}
       <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
         <div>

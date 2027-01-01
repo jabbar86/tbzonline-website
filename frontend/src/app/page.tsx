@@ -43,13 +43,13 @@ function trustPoints(settings: ShopSettings | null) {
 }
 
 export default async function HomePage() {
-  const [arrivals, featured, categories, settings, highlights] =
+  const [arrivals, bestSelling, categories, settings, highlights] =
     await Promise.all([
     publicFetch<Paginated<ProductCardType>>('/store/products?limit=4').catch(
       () => emptyPage<ProductCardType>(),
     ),
     publicFetch<Paginated<ProductCardType>>(
-      '/store/products?featured=true&limit=4',
+      '/store/products?sort=best_selling&inStock=true&limit=8',
     ).catch(() => emptyPage<ProductCardType>()),
     publicFetch<{ rows: CategoryRow[] }>('/store/categories').catch(() => ({
       rows: [],
@@ -62,35 +62,37 @@ export default async function HomePage() {
 
   const newArrivals = withLookbook(arrivals.rows, LOOKBOOK_ARRIVALS);
   const bestsellers = withLookbook(
-    featured.rows.length ? featured.rows : arrivals.rows,
+    bestSelling.rows.length ? bestSelling.rows : arrivals.rows,
     LOOKBOOK_BESTSELLERS,
   );
 
   return (
     <main>
       {settings?.banner ? <PromoBanner banner={settings.banner} /> : null}
+      {/* Phones and tablets: the photo fills the screen with the words over
+          it (both sit in the same grid cell). Computers: side by side. */}
       <section className="grid bg-surface-warm lg:grid-cols-2">
-        <div className="flex flex-col justify-center gap-5 px-4 py-12 sm:gap-6 sm:px-12 sm:py-16 lg:min-h-[550px]">
-          <p className="text-xs font-semibold tracking-[0.22em] text-accent-ink uppercase">
+        <div className="pointer-events-none z-10 col-start-1 row-start-1 flex flex-col justify-end gap-4 bg-gradient-to-t from-ink/80 via-ink/20 via-35% to-transparent to-60% px-4 pt-12 pb-14 text-white sm:gap-6 sm:px-12 lg:pointer-events-auto lg:min-h-[600px] lg:justify-center lg:bg-none lg:py-16 lg:text-ink">
+          <p className="text-xs font-semibold tracking-[0.22em] uppercase lg:text-accent-ink">
             Elegance in every thread
           </p>
-          <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
+          <h1 className="font-display text-4xl leading-tight sm:text-5xl xl:text-6xl">
             Timeless style,
             <br />
             made for you
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-ink-muted">
+          <p className="hidden max-w-md text-sm leading-relaxed text-white/90 sm:block lg:text-base lg:text-ink-muted">
             Discover our exclusive range of Pakistani & ethnic wear crafted with
             premium fabrics.
           </p>
           <Link
             href="/shop"
-            className="inline-flex h-12 w-fit items-center bg-ink px-8 text-xs font-semibold tracking-[0.18em] text-white uppercase"
+            className="inline-flex pointer-events-auto h-12 w-fit items-center bg-white px-8 text-xs font-semibold tracking-[0.18em] text-ink uppercase lg:bg-ink lg:text-white"
           >
             Shop now
           </Link>
         </div>
-        <div className="relative min-h-[240px] sm:min-h-[320px] lg:min-h-[550px]">
+        <div className="relative col-start-1 row-start-1 min-h-[74svh] lg:col-start-2 lg:min-h-[600px]">
           <HeroSlideshow
             slides={
               settings?.heroSlides?.length
@@ -99,6 +101,27 @@ export default async function HomePage() {
             }
             alt="TBZ festive ethnic wear"
           />
+        </div>
+      </section>
+
+      <section className="border-b border-border-subtle bg-canvas">
+        <div className="mx-auto grid max-w-6xl grid-cols-3 gap-3 px-4 py-5 sm:gap-8 sm:px-5 sm:py-6">
+          {trustPoints(settings).map((item) => (
+            <div
+              key={item.title}
+              className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:justify-center sm:gap-3 sm:text-left"
+            >
+              <item.icon className="size-5 shrink-0 text-accent-ink" />
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.08em] uppercase sm:text-xs sm:tracking-[0.14em]">
+                  {item.title}
+                </p>
+                <p className="text-[11px] text-ink-muted sm:text-sm">
+                  {item.text}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -114,7 +137,7 @@ export default async function HomePage() {
       <ProductRow
         title="Best Sellers"
         subtitle="Hit designs our customers love"
-        href="/shop?featured=true"
+        href="/shop?sort=best_selling"
         products={bestsellers}
       />
 
@@ -122,22 +145,6 @@ export default async function HomePage() {
         reviews={highlights.rows}
         summary={highlights.summary}
       />
-
-      <section className="border-y border-border-subtle bg-canvas">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 sm:gap-8 sm:px-5 sm:py-10 lg:grid-cols-3">
-          {trustPoints(settings).map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <item.icon className="mt-0.5 size-5 text-accent-ink" />
-              <div>
-                <p className="text-xs font-semibold tracking-[0.14em] uppercase">
-                  {item.title}
-                </p>
-                <p className="text-sm text-ink-muted">{item.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
     </main>
   );
 }
@@ -156,7 +163,7 @@ function ProductRow({
   badge?: string;
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
+    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-10">
       <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
         <div>
           <h2 className="font-display text-2xl sm:text-3xl">{title}</h2>
